@@ -15,11 +15,11 @@ build/
 *.env.local
 
 # Logs & Runtime
-logs/
+/logs/
 *.log
-uploads/
-storage/
-tmp/
+/uploads/
+/storage/
+/tmp/
 
 # OS & IDE
 .DS_Store
