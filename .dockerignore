@@ -1,0 +1,16 @@
+# Dependencies & build outputs
+**/node_modules
+**/.next
+**/dist
+**/out
+.git
+.env
+.env.*
+!.env.example
+
+# Runtime storage at repo root only (do NOT ignore packages/storage)
+/storage
+/uploads
+/logs
+/tmp
+*.log
