@@ -4,6 +4,24 @@
 
 ---
 
+## Quick One-Command Automated Setup (Recommended)
+
+Once your DNS `A` records (`@` and `www`) point to your Ubuntu 22.04/24.04 VPS IP, SSH in as `root` and run this single command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/luxeenet/video/main/scripts/deploy.sh | sudo bash
+```
+
+This script automatically:
+1. Installs Docker, Docker Compose, Git, and Certbot.
+2. Clones `https://github.com/luxeenet/video.git` into `/opt/video`.
+3. Generates `.env` with strong random secrets (`POSTGRES_PASSWORD`, `SESSION_SECRET`, `PLAYBACK_TOKEN_SECRET`, `ADMIN_SESSION_SECRET`, and `SEED_ADMIN_PASSWORD`).
+4. Issues a Let's Encrypt HTTPS certificate for `zambizaleo.online` and configures Nginx for HTTPS.
+5. Builds and starts all containers (`postgres`, `redis`, `api`, `worker`, `web`, `nginx`).
+6. Runs `prisma db push` and `seed`, then prints your Admin login credentials.
+
+---
+
 ## Step 1: Point Your Domain DNS (`zambizaleo.online`)
 
 In your domain registrar or Cloudflare DNS dashboard, create these DNS records pointing to your VPS public IPv4 address (`YOUR_VPS_IP`):
