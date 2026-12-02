@@ -66,4 +66,5 @@ jobs:
             cd /opt/video
             git pull origin main
             docker compose up -d --build
-            docker compose exec -T api pnpm --filter @ppv/database migrate
+            docker compose exec -T api pnpm --filter @ppv/database push
+
