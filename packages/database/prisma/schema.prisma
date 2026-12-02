@@ -1,0 +1,334 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  EDITOR
+}
+
+enum AccessType {
+  FREE
+  PAID
+}
+
+enum VideoStatus {
+  DRAFT
+  PROCESSING
+  READY
+  PUBLISHED
+  UNPUBLISHED
+  FAILED
+}
+
+enum AssetType {
+  ORIGINAL
+  HLS_MASTER
+  THUMBNAIL_STATIC
+  THUMBNAIL_ANIMATED
+  PREVIEW_CLIP
+}
+
+enum UploadStatus {
+  INITIATED
+  UPLOADING
+  COMPLETED
+  FAILED
+  EXPIRED
+}
+
+enum PurchaseStatus {
+  INITIATED
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  REVOKED
+}
+
+model Admin {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  name         String
+  role         AdminRole       @default(EDITOR)
+  isActive     Boolean         @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  sessions     AdminSession[]
+  auditLogs    AdminAuditLog[]
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  adminId   String
+  tokenHash String   @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  videos      Video[]
+
+  @@index([sortOrder])
+}
+
+model Video {
+  id                   String          @id @default(cuid())
+  title                String
+  slug                 String          @unique
+  description          String
+  categoryId           String?
+  tags                 String[]        @default([])
+  accessType           AccessType      @default(PAID)
+  priceTzs             Int             @default(0)
+  currency             String          @default("TZS")
+  status               VideoStatus     @default(DRAFT)
+  isFeatured           Boolean         @default(false)
+  durationSeconds      Int             @default(0)
+  staticThumbnailKey   String?
+  animatedThumbnailKey String?
+  previewClipKey       String?
+  hlsMasterKey         String?
+  processingError      String?
+  viewCount            Int             @default(0)
+  publishedAt          DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  category             Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  assets               VideoAsset[]
+  variants             VideoVariant[]
+  uploadSessions       UploadSession[]
+  purchases            Purchase[]
+  entitlements         ViewingEntitlement[]
+  views                VideoView[]
+  relatedFrom          VideoRelation[] @relation("SourceVideo")
+  relatedTo            VideoRelation[] @relation("RelatedVideo")
+
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([isFeatured, status])
+  @@index([viewCount])
+}
+
+model VideoRelation {
+  id             String @id @default(cuid())
+  sourceVideoId  String
+  relatedVideoId String
+  sortOrder      Int    @default(0)
+
+  sourceVideo    Video  @relation("SourceVideo", fields: [sourceVideoId], references: [id], onDelete: Cascade)
+  relatedVideo   Video  @relation("RelatedVideo", fields: [relatedVideoId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceVideoId, relatedVideoId])
+  @@index([sourceVideoId, sortOrder])
+}
+
+model VideoAsset {
+  id         String    @id @default(cuid())
+  videoId    String
+  type       AssetType
+  storageKey String
+  mimeType   String
+  sizeBytes  BigInt    @default(0)
+  isPrivate  Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  video      Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId, type])
+}
+
+model VideoVariant {
+  id          String   @id @default(cuid())
+  videoId     String
+  resolution  String
+  width       Int
+  height      Int
+  bitrateKbps Int
+  playlistKey String
+  createdAt   DateTime @default(now())
+
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, resolution])
+}
+
+model UploadSession {
+  id            String       @id @default(cuid())
+  videoId       String
+  filename      String
+  mimeType      String
+  totalBytes    BigInt
+  receivedBytes BigInt       @default(0)
+  storageKey    String
+  status        UploadStatus @default(INITIATED)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  video         Video        @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([videoId, status])
+}
+
+model AnonymousSession {
+  id               String               @id @default(cuid())
+  sessionTokenHash String               @unique
+  userAgentHash    String?
+  createdAt        DateTime             @default(now())
+  lastSeenAt       DateTime             @default(now())
+
+  purchases        Purchase[]
+  entitlements     ViewingEntitlement[]
+  views            VideoView[]
+}
+
+model Purchase {
+  id                 String               @id @default(cuid())
+  reference          String               @unique
+  videoId            String
+  anonymousSessionId String?
+  amountTzs          Int
+  currency           String               @default("TZS")
+  status             PurchaseStatus       @default(INITIATED)
+  buyerName          String?
+  buyerEmail         String?
+  buyerPhone         String
+  providerName       String               @default("sonicpesa")
+  providerOrderId    String?              @unique
+  paidAt             DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  video              Video                @relation(fields: [videoId], references: [id], onDelete: Restrict)
+  anonymousSession   AnonymousSession?    @relation(fields: [anonymousSessionId], references: [id], onDelete: SetNull)
+  transactions       PaymentTransaction[]
+  entitlement        ViewingEntitlement?
+
+  @@index([videoId, status])
+  @@index([anonymousSessionId])
+  @@index([status, createdAt])
+  @@index([buyerPhone])
+}
+
+model PaymentTransaction {
+  id              String         @id @default(cuid())
+  purchaseId      String
+  provider        String
+  providerOrderId String?
+  providerTransId String?
+  amountTzs       Int
+  currency        String         @default("TZS")
+  status          PurchaseStatus
+  rawRequest      Json?
+  rawResponse     Json?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  purchase        Purchase       @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseId])
+  @@index([providerOrderId])
+  @@index([providerTransId])
+}
+
+model PaymentWebhook {
+  id              String   @id @default(cuid())
+  provider        String
+  event           String
+  providerOrderId String?
+  signature       String?
+  signatureValid  Boolean  @default(false)
+  payload         Json
+  processed       Boolean  @default(false)
+  processingError String?
+  receivedAt      DateTime @default(now())
+
+  @@index([providerOrderId])
+  @@index([processed, receivedAt])
+}
+
+model ViewingEntitlement {
+  id                 String            @id @default(cuid())
+  purchaseId         String            @unique
+  videoId            String
+  anonymousSessionId String?
+  accessTokenHash    String            @unique
+  status             EntitlementStatus @default(ACTIVE)
+  revokedReason      String?
+  createdAt          DateTime          @default(now())
+  revokedAt          DateTime?
+
+  purchase           Purchase          @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  video              Video             @relation(fields: [videoId], references: [id], onDelete: Restrict)
+  anonymousSession   AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: SetNull)
+
+  @@index([videoId, anonymousSessionId, status])
+  @@index([accessTokenHash, status])
+}
+
+model VideoView {
+  id                 String            @id @default(cuid())
+  videoId            String
+  anonymousSessionId String?
+  ipHash             String?
+  createdAt          DateTime          @default(now())
+
+  video              Video             @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  anonymousSession   AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: SetNull)
+
+  @@index([videoId, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  admin      Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+

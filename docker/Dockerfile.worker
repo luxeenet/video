@@ -1,0 +1,29 @@
+FROM node:22-alpine AS base
+RUN corepack enable && corepack prepare pnpm@10.6.5 --activate
+WORKDIR /app
+
+FROM base AS deps
+COPY package.json pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages/shared/package.json packages/shared/
+COPY packages/database/package.json packages/database/
+COPY packages/storage/package.json packages/storage/
+COPY packages/video-processing/package.json packages/video-processing/
+COPY apps/worker/package.json apps/worker/
+RUN pnpm install --frozen-lockfile || pnpm install
+
+FROM deps AS build
+COPY packages ./packages
+COPY apps/worker ./apps/worker
+RUN pnpm --filter @ppv/database generate
+RUN pnpm --filter @ppv/shared build && \
+    pnpm --filter @ppv/database build && \
+    pnpm --filter @ppv/storage build && \
+    pnpm --filter @ppv/video-processing build && \
+    pnpm --filter @ppv/worker build
+
+FROM base AS runner
+ENV NODE_ENV=production
+RUN apk add --no-cache ffmpeg
+COPY --from=build /app /app
+CMD ["node", "apps/worker/dist/index.js"]
+

@@ -1,0 +1,191 @@
+import type { FastifyInstance } from 'fastify';
+import type { PrismaClient } from '@ppv/database';
+import { playbackAuthorizeSchema } from '@ppv/shared';
+import { sha256Hex, signPlaybackToken, verifyPlaybackToken } from '../lib/security.js';
+import { getAnonymousSessionIdIfPresent } from '../lib/session.js';
+import type { RuntimeConfigService } from '../lib/runtimeConfig.js';
+
+export interface StreamingRouteDeps {
+  prisma: PrismaClient;
+  runtimeConfig: RuntimeConfigService;
+  playbackSecret: string;
+}
+
+export async function registerStreamingRoutes(app: FastifyInstance, deps: StreamingRouteDeps): Promise<void> {
+  const { prisma, runtimeConfig, playbackSecret } = deps;
+
+  app.post(
+    '/api/v1/playback/authorize',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      const { videoId, accessToken } = playbackAuthorizeSchema.parse(req.body);
+
+      const video = await prisma.video.findUnique({
+        where: { id: videoId },
+        select: { id: true, status: true, accessType: true, hlsMasterKey: true },
+      });
+
+      if (!video || video.status !== 'PUBLISHED' || !video.hlsMasterKey) {
+        return reply.code(404).send({ error: { code: 'NOT_AVAILABLE', message: 'Video stream not available' } });
+      }
+
+      let sessionIdentifier = 'free';
+
+      if (video.accessType === 'PAID') {
+        let authorized = false;
+
+        if (accessToken) {
+          const entByToken = await prisma.viewingEntitlement.findFirst({
+            where: {
+              videoId: video.id,
+              accessTokenHash: sha256Hex(accessToken),
+              status: 'ACTIVE',
+            },
+            select: { id: true },
+          });
+          if (entByToken) {
+            authorized = true;
+            sessionIdentifier = entByToken.id;
+          }
+        }
+
+        if (!authorized) {
+          const anonSessionId = await getAnonymousSessionIdIfPresent(req, prisma);
+          if (anonSessionId) {
+            const entBySession = await prisma.viewingEntitlement.findFirst({
+              where: {
+                videoId: video.id,
+                anonymousSessionId: anonSessionId,
+                status: 'ACTIVE',
+              },
+              select: { id: true },
+            });
+            if (entBySession) {
+              authorized = true;
+              sessionIdentifier = entBySession.id;
+            }
+          }
+        }
+
+        if (!authorized) {
+          return reply.code(403).send({
+            error: { code: 'PAYMENT_REQUIRED', message: 'Valid purchase entitlement required to watch this video.' },
+          });
+        }
+      }
+
+      const token = signPlaybackToken(
+        {
+          videoId: video.id,
+          sessionId: sessionIdentifier,
+          exp: Date.now() + 5 * 60 * 1000, // 5-minute short-lived playback token
+        },
+        playbackSecret
+      );
+
+      return {
+        data: {
+          manifestUrl: `/api/v1/stream/${video.id}/master.m3u8?token=${encodeURIComponent(token)}`,
+          expiresInSeconds: 300,
+        },
+      };
+    }
+  );
+
+  // Protected HLS manifest and segment delivery — never serves original files
+  app.get('/api/v1/stream/:videoId/*', async (req, reply) => {
+    const params = req.params as { videoId: string; '*': string };
+    const { videoId } = params;
+    const assetPath = (params['*'] || '').replace(/^\/+/, '');
+    const { token } = req.query as { token?: string };
+
+    if (!token) {
+      return reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Missing playback token' } });
+    }
+
+    const verified = verifyPlaybackToken(token, videoId, playbackSecret);
+    if (!verified) {
+      return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Invalid or expired playback token' } });
+    }
+
+    if (!assetPath || assetPath.includes('..') || (!assetPath.endsWith('.m3u8') && !assetPath.endsWith('.ts'))) {
+      return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Invalid stream asset path' } });
+    }
+
+    const storage = await runtimeConfig.getStorageProvider();
+    const storageKey = `hls/${videoId}/${assetPath}`;
+    const exists = await storage.exists(storageKey);
+    if (!exists) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Stream segment not found' } });
+    }
+
+    if (assetPath.endsWith('.m3u8')) {
+      const buf = await storage.getObjectBuffer(storageKey);
+      const rawPlaylist = buf.toString('utf8');
+      const encodedToken = encodeURIComponent(token);
+
+      // Rewrite relative playlist/segment references so every request carries the signed token
+      const rewritten = rawPlaylist
+        .split(/\r?\n/)
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith('#')) return line;
+          return `${trimmed}?token=${encodedToken}`;
+        })
+        .join('\n');
+
+      reply.header('Content-Type', 'application/vnd.apple.mpegurl');
+      reply.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+      reply.header('X-Content-Type-Options', 'nosniff');
+      return reply.send(rewritten);
+    }
+
+    const { stream, contentLength } = await storage.getObjectStream(storageKey);
+    reply.header('Content-Type', 'video/mp2t');
+    reply.header('Cache-Control', 'private, max-age=300');
+    reply.header('Content-Disposition', 'inline');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    if (contentLength !== undefined) {
+      reply.header('Content-Length', String(contentLength));
+    }
+    return reply.send(stream);
+  });
+
+  // Public thumbnails and preview clips (never originals or hls)
+  app.get('/api/v1/assets/public/*', async (req, reply) => {
+    const params = req.params as { '*': string };
+    const key = (params['*'] || '').replace(/^\/+/, '');
+    if (!key || key.includes('..') || !key.startsWith('thumbnails/')) {
+      return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
+    }
+
+    const storage = await runtimeConfig.getStorageProvider();
+    const exists = await storage.exists(key);
+    if (!exists) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Asset not found' } });
+    }
+
+    const ext = key.split('.').pop()?.toLowerCase();
+    const contentType =
+      ext === 'webp'
+        ? 'image/webp'
+        : ext === 'png'
+          ? 'image/png'
+          : ext === 'gif'
+            ? 'image/gif'
+            : ext === 'mp4'
+              ? 'video/mp4'
+              : ext === 'webm'
+                ? 'video/webm'
+                : 'image/jpeg';
+
+    const { stream, contentLength } = await storage.getObjectStream(key);
+    reply.header('Content-Type', contentType);
+    reply.header('Cache-Control', 'public, max-age=86400');
+    if (contentLength !== undefined) {
+      reply.header('Content-Length', String(contentLength));
+    }
+    return reply.send(stream);
+  });
+}
+
