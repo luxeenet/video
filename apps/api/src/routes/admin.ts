@@ -538,16 +538,28 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
         }),
       ]);
     } catch {
-      // S3 presigned direct upload path
+      // S3 / R2 presigned direct upload path
       const exists = await storage.exists(session.storageKey);
       if (!exists) {
         return reply.code(400).send({ error: { code: 'UPLOAD_MISSING', message: 'Uploaded file not found in storage' } });
       }
-      await prisma.uploadSession.update({ where: { id: uploadId }, data: { status: 'COMPLETED' } });
-      await prisma.video.update({
-        where: { id: session.videoId },
-        data: { status: 'PROCESSING', processingError: null },
-      });
+      await prisma.$transaction([
+        prisma.uploadSession.update({ where: { id: uploadId }, data: { status: 'COMPLETED' } }),
+        prisma.videoAsset.create({
+          data: {
+            videoId: session.videoId,
+            type: 'ORIGINAL',
+            storageKey: session.storageKey,
+            mimeType: session.mimeType,
+            sizeBytes: session.totalBytes,
+            isPrivate: true,
+          },
+        }),
+        prisma.video.update({
+          where: { id: session.videoId },
+          data: { status: 'PROCESSING', processingError: null },
+        }),
+      ]);
     }
 
     await queue.enqueueVideoProcessing({
@@ -570,7 +582,29 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
       orderBy: { createdAt: 'desc' },
     });
 
-    if (!originalAsset) {
+    let originalStorageKey = originalAsset?.storageKey;
+
+    if (!originalStorageKey) {
+      const completedSession = await prisma.uploadSession.findFirst({
+        where: { videoId: id, status: 'COMPLETED' },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (completedSession) {
+        originalStorageKey = completedSession.storageKey;
+        await prisma.videoAsset.create({
+          data: {
+            videoId: id,
+            type: 'ORIGINAL',
+            storageKey: completedSession.storageKey,
+            mimeType: completedSession.mimeType,
+            sizeBytes: completedSession.totalBytes,
+            isPrivate: true,
+          },
+        });
+      }
+    }
+
+    if (!originalStorageKey) {
       return reply.code(404).send({
         error: { code: 'ORIGINAL_NOT_FOUND', message: 'No original uploaded video found to reprocess.' },
       });
@@ -583,7 +617,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
 
     await queue.enqueueVideoProcessing({
       videoId: id,
-      originalStorageKey: originalAsset.storageKey,
+      originalStorageKey,
     });
 
     await logAudit(admin.id, 'VIDEO_REPROCESS', 'Video', id, {}, req.ip);
