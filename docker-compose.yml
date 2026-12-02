@@ -71,6 +71,8 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
       API_URL: http://api:4000
     depends_on:
       - api
