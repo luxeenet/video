@@ -40,6 +40,10 @@ systemctl enable --now docker
 # 2. Clone or update repository
 echo "[2/7] Syncing repository in ${APP_DIR}..."
 if [ -d "${APP_DIR}/.git" ]; then
+  if [ -n "$(git -C "${APP_DIR}" status --porcelain)" ]; then
+    echo "Stashing local tracked modifications before pulling..."
+    git -C "${APP_DIR}" stash push -m "pre-deploy-autostash" >/dev/null
+  fi
   git -C "${APP_DIR}" fetch origin main
   git -C "${APP_DIR}" pull --ff-only origin main
 else
@@ -198,3 +202,4 @@ echo ""
 echo "  Next: Sign in to /admin/settings to configure Cloudflare R2"
 echo "  and SonicPesa live credentials."
 echo "============================================================"
+
