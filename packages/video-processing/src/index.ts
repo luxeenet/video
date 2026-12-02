@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import ffmpegStatic from 'ffmpeg-static';
@@ -143,6 +144,19 @@ export async function probeVideo(inputPath: string): Promise<VideoProbeResult> {
   };
 }
 
+function findWatermarkFontFile(): string | null {
+  const candidates = [
+    '/usr/share/fonts/dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/ttf-dejavu/DejaVuSans.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
+    'C:/Windows/Fonts/arial.ttf',
+  ];
+  for (const p of candidates) {
+    if (existsSync(p)) return p;
+  }
+  return null;
+}
+
 export async function transcodeToHls(options: {
   inputPath: string;
   outputDir: string;
@@ -154,6 +168,7 @@ export async function transcodeToHls(options: {
   const probe = await probeVideo(inputPath);
   const renditions = selectTargetRenditions(probe.height);
   const ffmpegBin = getFfmpegBinary();
+  const fontFile = watermarkText ? findWatermarkFontFile() : null;
 
   const variants: TranscodeResult['variants'] = [];
 
@@ -165,9 +180,11 @@ export async function transcodeToHls(options: {
     const segmentPattern = path.join(variantDir, 'seg_%04d.ts');
 
     const scaleFilter = `scale=-2:${r.height}:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2`;
-    const vf = watermarkText
-      ? `${scaleFilter},drawtext=text='${watermarkText.replace(/'/g, "\\'")}':fontcolor=white@0.35:fontsize=18:x=w-tw-16:y=h-th-16`
-      : scaleFilter;
+    const drawtextFont = fontFile ? `fontfile='${fontFile.replace(/:/g, '\\:')}':` : '';
+    const vf =
+      watermarkText && (fontFile || process.platform !== 'linux')
+        ? `${scaleFilter},drawtext=${drawtextFont}text='${watermarkText.replace(/'/g, "\\'")}':fontcolor=white@0.35:fontsize=18:x=w-tw-16:y=h-th-16`
+        : scaleFilter;
 
     const args = [
       '-y',

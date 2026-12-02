@@ -560,6 +560,36 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     return { ok: true, videoId: session.videoId, status: 'PROCESSING' };
   });
 
+  app.post('/api/v1/admin/videos/:id/reprocess', async (req, reply) => {
+    const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN', 'EDITOR']);
+    if (!admin) return;
+
+    const { id } = req.params as { id: string };
+    const originalAsset = await prisma.videoAsset.findFirst({
+      where: { videoId: id, type: 'ORIGINAL' },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!originalAsset) {
+      return reply.code(404).send({
+        error: { code: 'ORIGINAL_NOT_FOUND', message: 'No original uploaded video found to reprocess.' },
+      });
+    }
+
+    await prisma.video.update({
+      where: { id },
+      data: { status: 'PROCESSING', processingError: null },
+    });
+
+    await queue.enqueueVideoProcessing({
+      videoId: id,
+      originalStorageKey: originalAsset.storageKey,
+    });
+
+    await logAudit(admin.id, 'VIDEO_REPROCESS', 'Video', id, {}, req.ip);
+    return { ok: true, status: 'PROCESSING' };
+  });
+
   // --- Thumbnail & Preview Upload ---
   app.post('/api/v1/admin/videos/:id/thumbnails', async (req, reply) => {
     const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN', 'EDITOR']);

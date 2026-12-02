@@ -79,6 +79,17 @@ export default function AdminVideoDetailPage() {
     }
   };
 
+  const handleReprocess = async () => {
+    setMessage(null);
+    try {
+      await apiFetch(`/api/v1/admin/videos/${id}/reprocess`, { method: 'POST' });
+      setMessage('Video re-queued for FFmpeg HLS processing.');
+      load();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Reprocess failed');
+    }
+  };
+
   const uploadThumb = async (kind: 'static' | 'animated', file: File) => {
     const fd = new FormData();
     fd.append('file', file);
@@ -198,6 +209,15 @@ export default function AdminVideoDetailPage() {
               <p>HLS Ready: {video.hasHls ? 'Yes' : 'No'}</p>
               <p>Variants: {video.variants.map((v) => v.resolution).join(', ') || 'None yet'}</p>
               {video.processingError && <p className="text-red-600">{video.processingError}</p>}
+              {!video.hasHls && (
+                <button
+                  type="button"
+                  onClick={handleReprocess}
+                  className="mt-2 rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                >
+                  Reprocess Video
+                </button>
+              )}
             </div>
 
             <div className="rounded-lg border border-gray-200 bg-white p-5 space-y-3 text-xs">

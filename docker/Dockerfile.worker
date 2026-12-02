@@ -23,7 +23,7 @@ RUN pnpm --filter @ppv/shared build && \
 
 FROM base AS runner
 ENV NODE_ENV=production
-RUN apk add --no-cache ffmpeg
+RUN apk add --no-cache ffmpeg fontconfig ttf-dejavu
 COPY --from=build /app /app
 CMD ["node", "apps/worker/dist/index.js"]
 
