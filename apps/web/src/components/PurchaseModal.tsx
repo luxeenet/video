@@ -45,7 +45,7 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
 
       const reference = purchaseRes.data.reference;
 
-      await apiFetch('/api/v1/payments/sonicpesa/initiate', {
+      await apiFetch('/api/v1/payments/initiate', {
         method: 'POST',
         body: JSON.stringify({
           purchaseReference: reference,
@@ -101,7 +101,7 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
               />
             </div>
             <p className="mt-1.5 text-[11px] text-zinc-500">
-              M-Pesa, Tigo Pesa, Airtel Money & Halopesa via SonicPesa USSD Push.
+              Supports M-Pesa, Tigo Pesa, Airtel Money & Halopesa (USSD Push).
             </p>
           </div>
 

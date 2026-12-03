@@ -137,10 +137,7 @@ export async function registerPaymentRoutes(app: FastifyInstance, deps: PaymentR
     };
   });
 
-  app.post(
-    '/api/v1/payments/sonicpesa/initiate',
-    { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
-    async (req, reply) => {
+  const handleInitiatePayment = async (req: import('fastify').FastifyRequest, reply: import('fastify').FastifyReply) => {
       const body = initiateSonicPesaSchema.parse(req.body);
       const purchase = await prisma.purchase.findUnique({
         where: { reference: body.purchaseReference },
@@ -203,7 +200,18 @@ export async function registerPaymentRoutes(app: FastifyInstance, deps: PaymentR
           message: orderResult.message,
         },
       };
-    }
+    };
+
+  app.post(
+    '/api/v1/payments/initiate',
+    { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+    handleInitiatePayment
+  );
+
+  app.post(
+    '/api/v1/payments/sonicpesa/initiate',
+    { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+    handleInitiatePayment
   );
 
   app.post('/api/v1/webhooks/sonicpesa', async (req, reply) => {

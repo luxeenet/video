@@ -150,7 +150,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className="rounded-xl border border-blue-500/25 bg-blue-500/10 p-3 text-xs text-blue-200">
-                Check your phone ({purchase.buyerPhoneMasked}) for the SonicPesa USSD prompt and enter your PIN to
+                Check your phone ({purchase.buyerPhoneMasked}) for the Mobile Money USSD prompt and enter your PIN to
                 complete payment. This page updates automatically.
               </div>
 
