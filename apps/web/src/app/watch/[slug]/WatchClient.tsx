@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Lock, Play, Loader2, ShieldCheck } from 'lucide-react';
+import { Lock, Play, Loader2, ShieldCheck, Download } from 'lucide-react';
 import { formatDuration, formatTzs, type VideoDetailDTO } from '@ppv/shared';
 import { PurchaseModal } from '@/components/PurchaseModal';
 import { ShareControls } from '@/components/ShareControls';
@@ -19,6 +19,25 @@ export function WatchClient({
   const [loadingStream, setLoadingStream] = useState(video.hasAccess || Boolean(initialAccessToken));
   const [showPurchase, setShowPurchase] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const res = await apiFetch<{ data: { downloadUrl: string } }>('/api/v1/playback/download-authorize', {
+        method: 'POST',
+        body: JSON.stringify({
+          videoId: video.id,
+          ...(initialAccessToken ? { accessToken: initialAccessToken } : {}),
+        }),
+      });
+      window.location.href = res.data.downloadUrl;
+    } catch (err) {
+      setStreamError(err instanceof Error ? err.message : 'Unable to start download');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const authorizePlayback = async () => {
     setLoadingStream(true);
@@ -138,10 +157,21 @@ export function WatchClient({
               </button>
             )}
             {manifestUrl && video.accessType === 'PAID' && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-                <ShieldCheck className="h-4 w-4" />
-                Unlocked
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+                  <ShieldCheck className="h-4 w-4" />
+                  Unlocked
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={downloading}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-60 transition-colors"
+                >
+                  {downloading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                  {downloading ? 'Preparing...' : 'Download'}
+                </button>
+              </div>
             )}
           </div>
         </div>

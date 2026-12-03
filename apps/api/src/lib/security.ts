@@ -35,6 +35,7 @@ export function generatePurchaseReference(): string {
 export interface PlaybackTokenPayload {
   videoId: string;
   sessionId: string;
+  purpose?: 'stream' | 'download';
   exp: number;
 }
 
@@ -47,7 +48,8 @@ export function signPlaybackToken(payload: PlaybackTokenPayload, secret: string)
 export function verifyPlaybackToken(
   token: string,
   expectedVideoId: string,
-  secret: string
+  secret: string,
+  expectedPurpose: 'stream' | 'download' = 'stream'
 ): PlaybackTokenPayload | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
@@ -64,6 +66,10 @@ export function verifyPlaybackToken(
   try {
     const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as PlaybackTokenPayload;
     if (parsed.videoId !== expectedVideoId) {
+      return null;
+    }
+    const tokenPurpose = parsed.purpose ?? 'stream';
+    if (tokenPurpose !== expectedPurpose) {
       return null;
     }
     if (typeof parsed.exp !== 'number' || Date.now() > parsed.exp) {

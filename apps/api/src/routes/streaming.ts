@@ -78,6 +78,7 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
         {
           videoId: video.id,
           sessionId: sessionIdentifier,
+          purpose: 'stream',
           exp: Date.now() + 5 * 60 * 1000, // 5-minute short-lived playback token
         },
         playbackSecret
@@ -91,6 +92,127 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
       };
     }
   );
+
+  // Authorize download for verified paid entitlement only
+  app.post(
+    '/api/v1/playback/download-authorize',
+    { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      const { videoId, accessToken } = playbackAuthorizeSchema.parse(req.body);
+
+      const video = await prisma.video.findUnique({
+        where: { id: videoId },
+        select: { id: true, slug: true, status: true, accessType: true },
+      });
+
+      if (!video || video.status !== 'PUBLISHED') {
+        return reply.code(404).send({ error: { code: 'NOT_AVAILABLE', message: 'Video not available' } });
+      }
+
+      if (video.accessType !== 'PAID') {
+        return reply.code(403).send({
+          error: { code: 'DOWNLOAD_PAID_ONLY', message: 'Downloads are available for purchased paid videos only.' },
+        });
+      }
+
+      let entitlementId: string | null = null;
+
+      if (accessToken) {
+        const entByToken = await prisma.viewingEntitlement.findFirst({
+          where: {
+            videoId: video.id,
+            accessTokenHash: sha256Hex(accessToken),
+            status: 'ACTIVE',
+          },
+          select: { id: true },
+        });
+        if (entByToken) entitlementId = entByToken.id;
+      }
+
+      if (!entitlementId) {
+        const anonSessionId = await getAnonymousSessionIdIfPresent(req, prisma);
+        if (anonSessionId) {
+          const entBySession = await prisma.viewingEntitlement.findFirst({
+            where: {
+              videoId: video.id,
+              anonymousSessionId: anonSessionId,
+              status: 'ACTIVE',
+            },
+            select: { id: true },
+          });
+          if (entBySession) entitlementId = entBySession.id;
+        }
+      }
+
+      if (!entitlementId) {
+        return reply.code(403).send({
+          error: { code: 'PAYMENT_REQUIRED', message: 'Purchase required to download this video.' },
+        });
+      }
+
+      const token = signPlaybackToken(
+        {
+          videoId: video.id,
+          sessionId: entitlementId,
+          purpose: 'download',
+          exp: Date.now() + 5 * 60 * 1000,
+        },
+        playbackSecret
+      );
+
+      return {
+        data: {
+          downloadUrl: `/api/v1/download/${video.id}?token=${encodeURIComponent(token)}`,
+          expiresInSeconds: 300,
+        },
+      };
+    }
+  );
+
+  // Protected download delivery for verified paid purchasers
+  app.get('/api/v1/download/:videoId', async (req, reply) => {
+    const { videoId } = req.params as { videoId: string };
+    const { token } = req.query as { token?: string };
+
+    if (!token) {
+      return reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Missing download token' } });
+    }
+
+    const verified = verifyPlaybackToken(token, videoId, playbackSecret, 'download');
+    if (!verified) {
+      return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Invalid or expired download token' } });
+    }
+
+    const [video, originalAsset] = await Promise.all([
+      prisma.video.findUnique({ where: { id: videoId }, select: { slug: true, status: true } }),
+      prisma.videoAsset.findFirst({
+        where: { videoId, type: 'ORIGINAL' },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    if (!video || video.status !== 'PUBLISHED' || !originalAsset) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Downloadable video file not found' } });
+    }
+
+    const storage = await runtimeConfig.getStorageProvider();
+    const exists = await storage.exists(originalAsset.storageKey);
+    if (!exists) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Video file missing in storage' } });
+    }
+
+    const ext = originalAsset.storageKey.split('.').pop() || 'mp4';
+    const safeFilename = `${video.slug}.${ext}`;
+    const { stream, contentLength } = await storage.getObjectStream(originalAsset.storageKey);
+
+    reply.header('Content-Type', originalAsset.mimeType || 'video/mp4');
+    reply.header('Content-Disposition', `attachment; filename="${safeFilename}"`);
+    reply.header('Cache-Control', 'no-store');
+    if (contentLength !== undefined) {
+      reply.header('Content-Length', String(contentLength));
+    }
+    return reply.send(stream);
+  });
 
   // Protected HLS manifest and segment delivery — never serves original files
   app.get('/api/v1/stream/:videoId/*', async (req, reply) => {

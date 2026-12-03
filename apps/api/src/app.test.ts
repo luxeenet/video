@@ -213,6 +213,20 @@ function createMockPrisma() {
     adminAuditLog: {
       create: vi.fn(async () => ({})),
     },
+    videoAsset: {
+      findFirst: vi.fn(async ({ where }: { where: { videoId: string; type: string } }) => {
+        if (where.videoId === 'vid-paid-1' && where.type === 'ORIGINAL') {
+          return {
+            id: 'asset-1',
+            videoId: 'vid-paid-1',
+            type: 'ORIGINAL',
+            storageKey: 'originals/vid-paid-1/source.mp4',
+            mimeType: 'video/mp4',
+          };
+        }
+        return null;
+      }),
+    },
   };
 
   return { prismaMock: prismaMock as unknown as PrismaClient, state };
@@ -409,6 +423,26 @@ describe('@ppv/api integration security & business logic', () => {
     const manifestRes = await app.inject({ method: 'GET', url: manifestUrl });
     expect(manifestRes.statusCode).toBe(200);
     expect(manifestRes.body).toContain('1080p/index.m3u8?token=');
+
+    // 9. Paid download authorization succeeds for entitled session, and blocks unpaid session
+    const unpaidDl = await app.inject({
+      method: 'POST',
+      url: '/api/v1/playback/download-authorize',
+      payload: { videoId: 'vid-paid-1' },
+    });
+    expect(unpaidDl.statusCode).toBe(403);
+
+    const paidDlAuth = await app.inject({
+      method: 'POST',
+      url: '/api/v1/playback/download-authorize',
+      headers: { cookie: setCookie.split(';')[0]! },
+      payload: { videoId: 'vid-paid-1' },
+    });
+    expect(paidDlAuth.statusCode).toBe(200);
+    const dlRes = await app.inject({ method: 'GET', url: paidDlAuth.json().data.downloadUrl });
+    expect(dlRes.statusCode).toBe(200);
+    expect(dlRes.headers['content-disposition']).toContain('attachment; filename="paid-feature-film.mp4"');
+    expect(dlRes.body).toBe('RAW_ORIGINAL_VIDEO');
   });
 
   it('enforces admin RBAC and rejects unauthenticated admin requests', async () => {
