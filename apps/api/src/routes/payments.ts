@@ -323,8 +323,8 @@ export async function registerPaymentRoutes(app: FastifyInstance, deps: PaymentR
             data: { status: remote.status },
           });
         }
-      } catch {
-        // Keep current DB status if provider poll temporarily fails
+      } catch (err) {
+        req.log.warn({ err, reference }, 'Payment status reconciliation failed');
       }
     }
 

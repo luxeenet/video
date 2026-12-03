@@ -48,9 +48,9 @@ export async function settlePurchaseAtomically(
       throw new Error('Cannot settle a refunded purchase');
     }
 
-    if (input.amountTzs !== purchase.amountTzs) {
+    if (input.amountTzs < purchase.amountTzs) {
       throw new Error(
-        `Amount mismatch: expected ${purchase.amountTzs} ${purchase.currency}, got ${input.amountTzs} ${input.currency}`
+        `Amount mismatch: expected at least ${purchase.amountTzs} ${purchase.currency}, got ${input.amountTzs} ${input.currency}`
       );
     }
 
