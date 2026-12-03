@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Play, Lock } from 'lucide-react';
-import { formatDuration, formatTzs, type VideoSummaryDTO } from '@ppv/shared';
+import { formatTzs, type VideoSummaryDTO } from '@ppv/shared';
 
 export function VideoCard({ video }: { video: VideoSummaryDTO }) {
   const [hovered, setHovered] = useState(false);
@@ -51,11 +51,6 @@ export function VideoCard({ video }: { video: VideoSummaryDTO }) {
             Free
           </span>
         )}
-
-        {/* Duration Pill */}
-        <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-zinc-100 tabular-nums backdrop-blur-sm">
-          {formatDuration(video.durationSeconds)}
-        </span>
       </div>
 
       {/* Compact Card Footer (matching screenshot density) */}
