@@ -131,7 +131,7 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
             className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60 transition-colors"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-            {loading ? 'Sending USSD Prompt...' : `Pay ${formatTzs(priceTzs)}`}
+            {loading ? 'Inatuma...' : `Lipia ${formatTzs(priceTzs)}`}
           </button>
 
           <p className="text-center text-[11px] text-zinc-500">
