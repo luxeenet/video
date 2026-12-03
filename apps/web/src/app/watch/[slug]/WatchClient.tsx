@@ -139,8 +139,6 @@ export function WatchClient({
                 </span>
               )}
               <span>{formatDuration(video.durationSeconds)}</span>
-              <span>•</span>
-              <span>{video.viewCount.toLocaleString()} views</span>
             </div>
 
             <h1 className="text-lg font-bold text-white sm:text-2xl">{video.title}</h1>

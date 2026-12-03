@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Play, Eye, Lock } from 'lucide-react';
+import { Play, Lock } from 'lucide-react';
 import { formatDuration, formatTzs, type VideoSummaryDTO } from '@ppv/shared';
 
 export function VideoCard({ video }: { video: VideoSummaryDTO }) {
@@ -66,9 +66,8 @@ export function VideoCard({ video }: { video: VideoSummaryDTO }) {
 
         <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
           <span className="truncate">{video.category?.name || 'Video'}</span>
-          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
-            <Eye className="h-3 w-3 text-zinc-500" />
-            {video.viewCount.toLocaleString()}
+          <span className="shrink-0 font-medium text-zinc-300">
+            {video.accessType === 'FREE' ? 'Free' : formatTzs(video.priceTzs)}
           </span>
         </div>
       </div>
