@@ -34,19 +34,18 @@ export default function RecoverAccessPage() {
     <>
       <Navbar />
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-12 sm:px-6">
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-white/10 bg-[#12151b] p-6 shadow-xl">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="h-5 w-5 text-blue-600" />
-            <h1 className="text-lg font-bold text-gray-900">Recover Purchased Access</h1>
+            <KeyRound className="h-5 w-5 text-blue-400" />
+            <h1 className="text-lg font-bold text-white">Recover Purchased Access</h1>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-gray-600">
-            Cleared your browser or switched devices? Enter your Purchase Reference and the mobile number used at
-            checkout to restore your viewing access.
+          <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+            Enter your Purchase Reference and the mobile number used at checkout to restore your viewing access.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div>
-              <label htmlFor="ref" className="block text-xs font-medium text-gray-700">
+              <label htmlFor="ref" className="block text-xs font-medium text-zinc-300">
                 Purchase Reference
               </label>
               <input
@@ -56,12 +55,12 @@ export default function RecoverAccessPage() {
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder="PPV-20261202-ABCD1234"
-                className="mt-1 h-10 w-full rounded-md border border-gray-300 px-3 text-sm focus:border-blue-600 focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-[#181c24] px-3 text-sm text-white placeholder-zinc-500 focus:border-blue-500 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-xs font-medium text-gray-700">
+              <label htmlFor="phone" className="block text-xs font-medium text-zinc-300">
                 Payment Phone Number
               </label>
               <input
@@ -71,12 +70,12 @@ export default function RecoverAccessPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0788 123 456"
-                className="mt-1 h-10 w-full rounded-md border border-gray-300 px-3 text-sm focus:border-blue-600 focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-[#181c24] px-3 text-sm text-white placeholder-zinc-500 focus:border-blue-500 focus:outline-none"
               />
             </div>
 
             {error && (
-              <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
                 {error}
               </div>
             )}
@@ -84,7 +83,7 @@ export default function RecoverAccessPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               Restore Access
@@ -96,4 +95,3 @@ export default function RecoverAccessPage() {
     </>
   );
 }
-

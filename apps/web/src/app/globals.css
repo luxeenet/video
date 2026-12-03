@@ -1,15 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #fafafa;
-  --bg-surface: #ffffff;
-  --bg-muted: #f3f4f6;
-  --border-subtle: #e5e7eb;
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
+  --bg-page: #0b0d10;
+  --bg-surface: #12151b;
+  --bg-elevated: #181c24;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --accent: #3b82f6;
 }
 
 body {
@@ -19,3 +17,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Hide scrollbars on horizontal category tab strip while keeping touch scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

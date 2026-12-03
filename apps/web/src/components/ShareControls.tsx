@@ -36,9 +36,9 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222733]"
       >
-        {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+        {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
         {copied ? 'Copied' : 'Copy link'}
       </button>
 
@@ -46,7 +46,7 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
         href={`https://wa.me/?text=${encodedTitle}%20${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+        className="inline-flex items-center rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222733]"
       >
         WhatsApp
       </a>
@@ -55,7 +55,7 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+        className="inline-flex items-center rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222733]"
       >
         Facebook
       </a>
@@ -64,7 +64,7 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
         href={`https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+        className="inline-flex items-center rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222733]"
       >
         X
       </a>
@@ -72,7 +72,7 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
       <button
         type="button"
         onClick={handleNativeShare}
-        className="inline-flex sm:hidden items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
+        className="inline-flex sm:hidden items-center gap-1.5 rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200"
       >
         <Share2 className="h-3.5 w-3.5" />
         Share
@@ -80,4 +80,3 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
     </div>
   );
 }
-

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { PaginatedResponse, VideoSummaryDTO } from '@ppv/shared';
+import { CategoryTabs, type CategoryTabItem } from '@/components/CategoryTabs';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { VideoCard } from '@/components/VideoCard';
@@ -28,37 +29,55 @@ export default async function CategoryDetailPage({
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page || '1'));
 
-  const res = await apiFetch<PaginatedResponse<VideoSummaryDTO>>(
-    `/api/v1/videos?category=${encodeURIComponent(slug)}&page=${page}&limit=12`,
-    { isServer: true }
-  ).catch(() => ({
-    data: [],
-    pagination: { page: 1, limit: 12, total: 0, totalPages: 1 },
-  }));
+  const [categoriesRes, res] = await Promise.all([
+    apiFetch<{ data: CategoryTabItem[] }>('/api/v1/categories', { isServer: true }).catch(() => ({ data: [] })),
+    apiFetch<PaginatedResponse<VideoSummaryDTO>>(
+      `/api/v1/videos?category=${encodeURIComponent(slug)}&page=${page}&limit=20`,
+      { isServer: true }
+    ).catch(() => ({
+      data: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },
+    })),
+  ]);
 
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-        <div className="border-b border-gray-200 pb-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-medium text-blue-600 uppercase tracking-wide">Category</p>
-            <h1 className="mt-1 text-xl font-bold text-gray-900 capitalize">{slug.replace(/-/g, ' ')}</h1>
-          </div>
-          <Link href="/categories" className="text-xs font-medium text-gray-600 hover:text-gray-900">
-            All Categories
-          </Link>
-        </div>
-
+      <CategoryTabs categories={categoriesRes.data} activeSlug={slug} />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
         {res.data.length === 0 ? (
-          <div className="mt-10 rounded-lg border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
+          <div className="mt-10 rounded-xl border border-white/[0.08] bg-[#12151b] p-10 text-center text-sm text-zinc-400">
             No published videos in this category yet.
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {res.data.map((v) => (
               <VideoCard key={v.id} video={v} />
             ))}
+          </div>
+        )}
+
+        {res.pagination.totalPages > 1 && (
+          <div className="mt-8 flex items-center justify-center gap-3 text-xs font-medium">
+            {page > 1 && (
+              <Link
+                href={`/category/${slug}?page=${page - 1}`}
+                className="rounded-full border border-white/10 bg-[#181c24] px-4 py-1.5 text-zinc-200 hover:bg-[#222733]"
+              >
+                Previous
+              </Link>
+            )}
+            <span className="text-zinc-500">
+              Page {res.pagination.page} of {res.pagination.totalPages}
+            </span>
+            {page < res.pagination.totalPages && (
+              <Link
+                href={`/category/${slug}?page=${page + 1}`}
+                className="rounded-full border border-white/10 bg-[#181c24] px-4 py-1.5 text-zinc-200 hover:bg-[#222733]"
+              >
+                Next
+              </Link>
+            )}
           </div>
         )}
       </main>
@@ -66,4 +85,3 @@ export default async function CategoryDetailPage({
     </>
   );
 }
-

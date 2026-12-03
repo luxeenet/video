@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { PaginatedResponse, VideoSummaryDTO } from '@ppv/shared';
+import { CategoryTabs, type CategoryTabItem } from '@/components/CategoryTabs';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { VideoCard } from '@/components/VideoCard';
@@ -17,29 +18,34 @@ export default async function SearchPage({
   const q = (sp.q || '').trim();
   const page = Math.max(1, Number(sp.page || '1'));
 
-  const res = await apiFetch<PaginatedResponse<VideoSummaryDTO>>(
-    `/api/v1/videos/search?q=${encodeURIComponent(q)}&page=${page}&limit=12`,
-    { isServer: true }
-  ).catch(() => ({
-    data: [],
-    pagination: { page: 1, limit: 12, total: 0, totalPages: 1 },
-  }));
+  const [categoriesRes, res] = await Promise.all([
+    apiFetch<{ data: CategoryTabItem[] }>('/api/v1/categories', { isServer: true }).catch(() => ({ data: [] })),
+    apiFetch<PaginatedResponse<VideoSummaryDTO>>(
+      `/api/v1/videos/search?q=${encodeURIComponent(q)}&page=${page}&limit=20`,
+      { isServer: true }
+    ).catch(() => ({
+      data: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 1 },
+    })),
+  ]);
 
   return (
     <>
-      <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-        <h1 className="text-xl font-bold text-gray-900">
-          {q ? `Search results for "${q}"` : 'Search Videos'}
-        </h1>
-        <p className="mt-1 text-xs text-gray-500">{res.pagination.total} matching videos</p>
+      <Navbar initialQuery={q} />
+      <CategoryTabs categories={categoriesRes.data} />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
+        {q && (
+          <p className="mb-4 text-xs text-zinc-400">
+            {res.pagination.total} results for <span className="font-medium text-white">&ldquo;{q}&rdquo;</span>
+          </p>
+        )}
 
         {res.data.length === 0 ? (
-          <div className="mt-10 rounded-lg border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
+          <div className="mt-10 rounded-xl border border-white/[0.08] bg-[#12151b] p-10 text-center text-sm text-zinc-400">
             No matching videos found. Try another keyword.
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {res.data.map((v) => (
               <VideoCard key={v.id} video={v} />
             ))}
@@ -50,4 +56,3 @@ export default async function SearchPage({
     </>
   );
 }
-

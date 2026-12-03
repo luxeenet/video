@@ -39,13 +39,13 @@ export default async function PrivateAccessTokenPage({
       <>
         <Navbar />
         <main className="mx-auto w-full max-w-md flex-1 px-4 py-16 text-center">
-          <h1 className="text-lg font-bold text-gray-900">Access Link Invalid or Revoked</h1>
-          <p className="mt-2 text-sm text-gray-600">
+          <h1 className="text-lg font-bold text-white">Access Link Invalid or Revoked</h1>
+          <p className="mt-2 text-sm text-zinc-400">
             This private viewing link is no longer valid. Try recovering your purchase with your reference number.
           </p>
           <Link
             href="/access"
-            className="mt-5 inline-flex rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="mt-5 inline-flex rounded-full bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-500"
           >
             Recover Access
           </Link>
@@ -63,9 +63,9 @@ export default async function PrivateAccessTokenPage({
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 space-y-6">
-        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-800">
-          Private Viewing Session • Purchase Reference: <strong>{accessData.purchaseReference}</strong>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 space-y-5">
+        <div className="rounded-xl border border-blue-500/25 bg-blue-500/10 px-4 py-2.5 text-xs text-blue-200">
+          Private Viewing Session • Purchase Reference: <strong className="text-white">{accessData.purchaseReference}</strong>
         </div>
         <WatchClient video={{ ...videoRes.data, hasAccess: true }} initialAccessToken={token} />
       </main>
@@ -73,4 +73,3 @@ export default async function PrivateAccessTokenPage({
     </>
   );
 }
-

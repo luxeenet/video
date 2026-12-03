@@ -89,13 +89,13 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 space-y-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-6 sm:py-8 space-y-10">
         <WatchClient video={video} />
 
         {relatedRes.data.length > 0 && (
           <section>
-            <h2 className="mb-4 text-base font-semibold text-gray-900">You may also like</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="mb-3 text-sm font-semibold text-zinc-200">You may also like</h2>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {relatedRes.data.map((item) => (
                 <VideoCard key={item.id} video={item} />
               ))}
@@ -107,4 +107,3 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
     </>
   );
 }
-
