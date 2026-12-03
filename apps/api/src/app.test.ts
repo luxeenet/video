@@ -283,6 +283,14 @@ describe('@ppv/api integration security & business logic', () => {
     });
     expect(paidAuth.statusCode).toBe(403);
     expect(paidAuth.json().error.code).toBe('PAYMENT_REQUIRED');
+
+    const freeDlAuth = await app.inject({
+      method: 'POST',
+      url: '/api/v1/playback/download-authorize',
+      payload: { videoId: 'vid-free-1' },
+    });
+    expect(freeDlAuth.statusCode).toBe(200);
+    expect(freeDlAuth.json().data.downloadUrl).toContain('/api/v1/download/vid-free-1?token=');
   });
 
   it('blocks cross-video token replay and original file access', async () => {

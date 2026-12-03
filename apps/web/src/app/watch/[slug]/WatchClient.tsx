@@ -168,12 +168,14 @@ export function WatchClient({
                 Lipia • {formatTzs(video.priceTzs)}
               </button>
             )}
-            {manifestUrl && video.accessType === 'PAID' && (
+            {manifestUrl && (
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-                  <ShieldCheck className="h-4 w-4" />
-                  Unlocked
-                </span>
+                {video.accessType === 'PAID' && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
+                    <ShieldCheck className="h-4 w-4" />
+                    Unlocked
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={handleDownload}

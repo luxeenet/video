@@ -109,51 +109,51 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
         return reply.code(404).send({ error: { code: 'NOT_AVAILABLE', message: 'Video not available' } });
       }
 
-      if (video.accessType !== 'PAID') {
-        return reply.code(403).send({
-          error: { code: 'DOWNLOAD_PAID_ONLY', message: 'Downloads are available for purchased paid videos only.' },
-        });
-      }
+      let sessionIdentifier = 'free';
 
-      let entitlementId: string | null = null;
+      if (video.accessType === 'PAID') {
+        let entitlementId: string | null = null;
 
-      if (accessToken) {
-        const entByToken = await prisma.viewingEntitlement.findFirst({
-          where: {
-            videoId: video.id,
-            accessTokenHash: sha256Hex(accessToken),
-            status: 'ACTIVE',
-          },
-          select: { id: true },
-        });
-        if (entByToken) entitlementId = entByToken.id;
-      }
-
-      if (!entitlementId) {
-        const anonSessionId = await getAnonymousSessionIdIfPresent(req, prisma);
-        if (anonSessionId) {
-          const entBySession = await prisma.viewingEntitlement.findFirst({
+        if (accessToken) {
+          const entByToken = await prisma.viewingEntitlement.findFirst({
             where: {
               videoId: video.id,
-              anonymousSessionId: anonSessionId,
+              accessTokenHash: sha256Hex(accessToken),
               status: 'ACTIVE',
             },
             select: { id: true },
           });
-          if (entBySession) entitlementId = entBySession.id;
+          if (entByToken) entitlementId = entByToken.id;
         }
-      }
 
-      if (!entitlementId) {
-        return reply.code(403).send({
-          error: { code: 'PAYMENT_REQUIRED', message: 'Purchase required to download this video.' },
-        });
+        if (!entitlementId) {
+          const anonSessionId = await getAnonymousSessionIdIfPresent(req, prisma);
+          if (anonSessionId) {
+            const entBySession = await prisma.viewingEntitlement.findFirst({
+              where: {
+                videoId: video.id,
+                anonymousSessionId: anonSessionId,
+                status: 'ACTIVE',
+              },
+              select: { id: true },
+            });
+            if (entBySession) entitlementId = entBySession.id;
+          }
+        }
+
+        if (!entitlementId) {
+          return reply.code(403).send({
+            error: { code: 'PAYMENT_REQUIRED', message: 'Purchase required to download this video.' },
+          });
+        }
+
+        sessionIdentifier = entitlementId;
       }
 
       const token = signPlaybackToken(
         {
           videoId: video.id,
-          sessionId: entitlementId,
+          sessionId: sessionIdentifier,
           purpose: 'download',
           exp: Date.now() + 5 * 60 * 1000,
         },
