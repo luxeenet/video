@@ -131,7 +131,7 @@ export async function processVideoJob(job: Job<VideoProcessJobData>): Promise<vo
 
     const existingVideo = await prisma.video.findUnique({
       where: { id: videoId },
-      select: { staticThumbnailKey: true },
+      select: { staticThumbnailKey: true, publishedAt: true },
     });
 
     let staticThumbnailKey = existingVideo?.staticThumbnailKey ?? null;
@@ -183,7 +183,8 @@ export async function processVideoJob(job: Job<VideoProcessJobData>): Promise<vo
       await tx.video.update({
         where: { id: videoId },
         data: {
-          status: 'READY',
+          status: 'PUBLISHED',
+          publishedAt: existingVideo?.publishedAt ?? new Date(),
           durationSeconds: result.durationSeconds,
           hlsMasterKey: masterKey,
           staticThumbnailKey,

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Upload, Loader2, CheckCircle2 } from 'lucide-react';
+import { Upload, Loader2, Sparkles } from 'lucide-react';
 import { AdminShell } from '../../AdminShell';
+import { MediaDropzone } from '../../components/MediaDropzone';
 import { apiFetch } from '@/lib/api';
 
 interface Category {
@@ -68,7 +69,6 @@ export default function AdminVideoUploadPage() {
 
       const videoId = createRes.data.id;
 
-      // Upload thumbnails if provided
       if (staticThumb) {
         setStage('Uploading & optimizing static thumbnail...');
         const fd = new FormData();
@@ -91,7 +91,6 @@ export default function AdminVideoUploadPage() {
         });
       }
 
-      // Initiate chunked or S3 presigned upload
       setStage('Initiating secure video upload...');
       const initRes = await apiFetch<{
         data: { uploadId: string; mode: 'chunked' | 's3-presigned'; presignedUrl: string | null };
@@ -112,11 +111,11 @@ export default function AdminVideoUploadPage() {
           headers: { 'Content-Type': videoFile.type || 'video/mp4' },
           body: videoFile,
         });
-        if (!putRes.ok) throw new Error('Direct S3 upload failed');
+        if (!putRes.ok) throw new Error('Direct storage upload failed');
         setProgress(100);
       } else {
         setStage('Uploading video chunks...');
-        const chunkSize = 5 * 1024 * 1024; // 5MB chunks
+        const chunkSize = 5 * 1024 * 1024;
         let offset = 0;
         while (offset < videoFile.size) {
           const slice = videoFile.slice(offset, offset + chunkSize);
@@ -132,10 +131,9 @@ export default function AdminVideoUploadPage() {
         }
       }
 
-      setStage('Finalizing upload & queuing FFmpeg HLS transcoding...');
+      setStage('Queued for FFmpeg HLS transcoding (auto-publishes when ready)...');
       await apiFetch(`/api/v1/admin/uploads/${initRes.data.uploadId}/complete`, { method: 'POST' });
 
-      setStage('Upload complete! Redirecting to video details...');
       router.push(`/admin/videos/${videoId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
@@ -145,161 +143,191 @@ export default function AdminVideoUploadPage() {
 
   return (
     <AdminShell>
-      <h1 className="text-xl font-bold text-gray-900">Upload Video</h1>
-      <p className="mt-1 text-xs text-gray-500">
-        Originals are stored privately and automatically transcoded into adaptive HLS streams.
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-6 max-w-2xl space-y-5 rounded-lg border border-gray-200 bg-white p-6">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <label className="block text-xs font-medium text-gray-700">Title</label>
-          <input
-            type="text"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 h-10 w-full rounded-md border border-gray-300 px-3 text-sm"
-          />
+          <h1 className="text-xl font-bold text-gray-900">Upload New Video</h1>
+          <p className="mt-1 text-xs text-gray-500">
+            Videos are transcoded into adaptive HLS streams and automatically published when ready.
+          </p>
         </div>
+        <span className="inline-flex items-center gap-1.5 self-start rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+          <Sparkles className="h-3.5 w-3.5" />
+          Auto-Publish Enabled
+        </span>
+      </div>
 
-        <div>
-          <label className="block text-xs font-medium text-gray-700">Description</label>
-          <textarea
-            required
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 p-3 text-sm"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <form onSubmit={handleSubmit} className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left: Metadata & Pricing */}
+        <div className="lg:col-span-7 space-y-5 rounded-xl border border-gray-200 bg-white p-6">
           <div>
-            <label className="block text-xs font-medium text-gray-700">Category</label>
-            <select
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="mt-1 h-10 w-full rounded-md border border-gray-300 px-2 text-sm"
-            >
-              <option value="">Uncategorized</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-700">Access Type</label>
-            <select
-              value={accessType}
-              onChange={(e) => setAccessType(e.target.value as 'FREE' | 'PAID')}
-              className="mt-1 h-10 w-full rounded-md border border-gray-300 px-2 text-sm"
-            >
-              <option value="PAID">Paid (PPV)</option>
-              <option value="FREE">Free</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-700">Price (TZS)</label>
-            <input
-              type="number"
-              min={0}
-              step={100}
-              disabled={accessType === 'FREE'}
-              value={accessType === 'FREE' ? '0' : priceTzs}
-              onChange={(e) => setPriceTzs(e.target.value)}
-              className="mt-1 h-10 w-full rounded-md border border-gray-300 px-3 text-sm disabled:bg-gray-100"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-medium text-gray-700">Tags (comma separated)</label>
+            <label className="block text-xs font-semibold text-gray-800">
+              Video Title <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="documentary, wildlife, 4k"
-              className="mt-1 h-10 w-full rounded-md border border-gray-300 px-3 text-sm"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Enter a clear, compelling title"
+              className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 px-3 text-sm focus:border-blue-600 focus:outline-none"
             />
           </div>
-          <div className="flex items-end pb-2">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-700">
-              <input
-                type="checkbox"
-                checked={isFeatured}
-                onChange={(e) => setIsFeatured(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600"
-              />
-              Feature on Homepage
-            </label>
-          </div>
-        </div>
 
-        <div className="space-y-3 border-t border-gray-100 pt-4">
           <div>
-            <label className="block text-xs font-medium text-gray-700">Source Video File (MP4, MOV, MKV, WebM)</label>
-            <input
-              type="file"
-              accept="video/*"
+            <label className="block text-xs font-semibold text-gray-800">
+              Description <span className="text-red-500">*</span>
+            </label>
+            <textarea
               required
-              onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-              className="mt-1 block w-full text-xs text-gray-600"
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe what viewers will watch..."
+              className="mt-1.5 w-full rounded-lg border border-gray-300 p-3 text-sm focus:border-blue-600 focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-gray-700">Static Thumbnail (JPG, PNG, WebP)</label>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setStaticThumb(e.target.files?.[0] || null)}
-                className="mt-1 block w-full text-xs text-gray-600"
-              />
+              <label className="block text-xs font-semibold text-gray-800">Category</label>
+              <select
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 px-3 text-sm bg-white focus:border-blue-600 focus:outline-none"
+              >
+                <option value="">Uncategorized</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             </div>
+
             <div>
-              <label className="block text-xs font-medium text-gray-700">Animated Thumbnail (GIF, WebP, MP4)</label>
+              <label className="block text-xs font-semibold text-gray-800">Tags (comma separated)</label>
               <input
-                type="file"
-                accept="image/gif,image/webp,video/mp4,video/webm"
-                onChange={(e) => setAnimatedThumb(e.target.files?.[0] || null)}
-                className="mt-1 block w-full text-xs text-gray-600"
+                type="text"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="cinema, documentary, live"
+                className="mt-1.5 h-10 w-full rounded-lg border border-gray-300 px-3 text-sm focus:border-blue-600 focus:outline-none"
               />
             </div>
           </div>
+
+          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
+            <label className="block text-xs font-semibold text-gray-800">Access & Pricing</label>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setAccessType('PAID')}
+                className={`rounded-lg border p-3 text-left transition-all ${
+                  accessType === 'PAID'
+                    ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <p className="text-xs font-semibold text-gray-900">Paid (Pay-Per-View)</p>
+                <p className="mt-0.5 text-[11px] text-gray-500">Viewer pays TZS to unlock & download</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAccessType('FREE')}
+                className={`rounded-lg border p-3 text-left transition-all ${
+                  accessType === 'FREE'
+                    ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <p className="text-xs font-semibold text-gray-900">Free Video</p>
+                <p className="mt-0.5 text-[11px] text-gray-500">Anyone can watch immediately</p>
+              </button>
+            </div>
+
+            {accessType === 'PAID' && (
+              <div>
+                <label className="block text-xs font-medium text-gray-700">Price (TZS)</label>
+                <input
+                  type="number"
+                  min={100}
+                  step={100}
+                  required
+                  value={priceTzs}
+                  onChange={(e) => setPriceTzs(e.target.value)}
+                  className="mt-1 h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm font-semibold focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isFeatured}
+              onChange={(e) => setIsFeatured(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600"
+            />
+            Feature this video
+          </label>
         </div>
 
-        {uploading && (
-          <div className="space-y-2 rounded-md border border-blue-100 bg-blue-50 p-3">
-            <div className="flex items-center justify-between text-xs font-medium text-blue-800">
-              <span>{stage}</span>
-              <span>{progress}%</span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-blue-200">
-              <div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
-            </div>
-          </div>
-        )}
+        {/* Right: Visual Media Pickers */}
+        <div className="lg:col-span-5 space-y-5 rounded-xl border border-gray-200 bg-white p-6">
+          <MediaDropzone
+            label="Source Video File"
+            hint="MP4, MOV, MKV, or WebM (up to 5 GB)"
+            accept="video/*"
+            kind="video"
+            file={videoFile}
+            onChange={setVideoFile}
+            required
+          />
 
-        {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>
-        )}
+          <MediaDropzone
+            label="Static Thumbnail"
+            hint="JPG, PNG, or WebP (auto-extracted if skipped)"
+            accept="image/jpeg,image/png,image/webp"
+            kind="image"
+            file={staticThumb}
+            onChange={setStaticThumb}
+          />
 
-        <button
-          type="submit"
-          disabled={uploading}
-          className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-          {uploading ? 'Uploading...' : 'Create & Upload Video'}
-        </button>
+          <MediaDropzone
+            label="Animated Thumbnail (Hover Preview)"
+            hint="GIF, animated WebP, or short MP4/WebM clip"
+            accept="image/gif,image/webp,video/mp4,video/webm"
+            kind="animated"
+            file={animatedThumb}
+            onChange={setAnimatedThumb}
+          />
+
+          {uploading && (
+            <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3.5">
+              <div className="flex items-center justify-between text-xs font-medium text-blue-900">
+                <span>{stage}</span>
+                <span>{progress}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-blue-200">
+                <div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>
+          )}
+
+          <button
+            type="submit"
+            disabled={uploading}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+          >
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {uploading ? 'Uploading & Processing...' : 'Upload & Auto-Publish'}
+          </button>
+        </div>
       </form>
     </AdminShell>
   );
 }
-
