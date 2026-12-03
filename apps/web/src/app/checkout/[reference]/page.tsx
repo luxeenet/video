@@ -106,7 +106,7 @@ export default function CheckoutPage() {
               </div>
               <button
                 type="button"
-                onClick={() => router.push(`/watch/${purchase.videoSlug}`)}
+                onClick={() => router.push(`/${purchase.videoSlug}`)}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500"
               >
                 Watch Video Now <ArrowRight className="h-4 w-4" />
@@ -118,7 +118,7 @@ export default function CheckoutPage() {
               <h1 className="text-xl font-bold text-white">Payment {purchase.status.toLowerCase()}</h1>
               <p className="text-sm text-zinc-400">No funds were charged. You can try again from the video page.</p>
               <Link
-                href={`/watch/${purchase.videoSlug}`}
+                href={`/${purchase.videoSlug}`}
                 className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500"
               >
                 Return to Video

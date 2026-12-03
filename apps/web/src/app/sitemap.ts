@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const res = await apiFetch<PaginatedResponse<VideoSummaryDTO>>('/api/v1/videos?limit=50', { isServer: true });
     const videoEntries: MetadataRoute.Sitemap = res.data.map((v) => ({
-      url: `${appUrl}/watch/${v.slug}`,
+      url: `${appUrl}/${v.slug}`,
       lastModified: v.publishedAt ? new Date(v.publishedAt) : new Date(v.createdAt),
       changeFrequency: 'weekly',
       priority: 0.8,

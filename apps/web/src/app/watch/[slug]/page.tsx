@@ -34,7 +34,7 @@ export async function generateMetadata({
   }
 
   const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
-  const canonicalUrl = `${appUrl}/watch/${video.slug}`;
+  const canonicalUrl = `${appUrl}/${video.slug}`;
 
   return {
     title: video.title,
@@ -79,7 +79,7 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
     description: video.description,
     thumbnailUrl: video.staticThumbnailUrl || undefined,
     uploadDate: video.publishedAt || video.createdAt,
-    url: `${appUrl}/watch/${video.slug}`,
+    url: `${appUrl}/${video.slug}`,
   };
 
   return (

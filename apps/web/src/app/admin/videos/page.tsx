@@ -123,7 +123,7 @@ export default function AdminVideosPage() {
                     </button>
                     {v.status === 'PUBLISHED' && (
                       <Link
-                        href={`/watch/${v.slug}`}
+                        href={`/${v.slug}`}
                         target="_blank"
                         className="inline-flex items-center rounded border border-gray-200 p-1 text-gray-500 hover:text-gray-900"
                       >

@@ -8,9 +8,9 @@ export function ShareControls({ title, slug }: { title: string; slug: string }) 
 
   const getUrl = () => {
     if (typeof window !== 'undefined') {
-      return `${window.location.origin}/watch/${slug}`;
+      return `${window.location.origin}/${slug}`;
     }
-    return `/watch/${slug}`;
+    return `/${slug}`;
   };
 
   const handleCopy = async () => {

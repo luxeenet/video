@@ -248,11 +248,19 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     if (!admin) return;
 
     const body = createVideoSchema.parse(req.body);
-    const baseSlug = slugify(body.slug || body.title);
-    let uniqueSlug = baseSlug;
-    let suffix = 1;
+    const generateRandomKey = () => {
+      const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+      const bytes = Buffer.from(generateRandomToken(12), 'hex');
+      let out = '';
+      for (let i = 0; i < 12; i++) {
+        out += alphabet[bytes[i]! % alphabet.length];
+      }
+      return out;
+    };
+
+    let uniqueSlug = body.slug ? slugify(body.slug) : generateRandomKey();
     while (await prisma.video.findUnique({ where: { slug: uniqueSlug }, select: { id: true } })) {
-      uniqueSlug = `${baseSlug}-${suffix++}`;
+      uniqueSlug = generateRandomKey();
     }
 
     const video = await prisma.video.create({

@@ -17,7 +17,7 @@ export function VideoCard({ video }: { video: VideoSummaryDTO }) {
 
   return (
     <Link
-      href={`/watch/${video.slug}`}
+      href={`/${video.slug}`}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className="group block overflow-hidden rounded-lg bg-[#12151b] border border-white/[0.06] hover:border-white/20 transition-all"
