@@ -16,7 +16,6 @@ interface PurchaseModalProps {
 export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: PurchaseModalProps) {
   const router = useRouter();
   const [phone, setPhone] = useState('');
-  const [buyerName, setBuyerName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +32,6 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
         body: JSON.stringify({
           videoId,
           buyerPhone: phone,
-          buyerName: buyerName.trim() || undefined,
         }),
       });
 
@@ -103,20 +101,6 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
             <p className="mt-1.5 text-[11px] text-zinc-500">
               Supports M-Pesa, Tigo Pesa, Airtel Money & Halopesa (USSD Push).
             </p>
-          </div>
-
-          <div>
-            <label htmlFor="buyer-name" className="block text-xs font-medium text-zinc-300">
-              Your Name (Optional)
-            </label>
-            <input
-              id="buyer-name"
-              type="text"
-              value={buyerName}
-              onChange={(e) => setBuyerName(e.target.value)}
-              placeholder="Optional"
-              className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-[#181c24] px-3 text-sm text-white placeholder-zinc-500 focus:border-blue-500 focus:outline-none"
-            />
           </div>
 
           {error && (
