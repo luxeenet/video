@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Trash2, ExternalLink } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Star } from 'lucide-react';
 import { formatDuration, formatTzs, type VideoSummaryDTO } from '@ppv/shared';
 import { AdminShell } from '../AdminShell';
 import { apiFetch } from '@/lib/api';
@@ -34,6 +34,18 @@ export default function AdminVideosPage() {
       await apiFetch(`/api/v1/admin/videos/${video.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ status: nextStatus }),
+      });
+      load();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Action failed');
+    }
+  };
+
+  const toggleFeatured = async (video: AdminVideoItem) => {
+    try {
+      await apiFetch(`/api/v1/admin/videos/${video.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isFeatured: !video.isFeatured }),
       });
       load();
     } catch (err) {
@@ -96,9 +108,16 @@ export default function AdminVideosPage() {
               videos.map((v) => (
                 <tr key={v.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3">
-                    <Link href={`/admin/videos/${v.id}`} className="font-semibold text-gray-900 hover:text-blue-600">
-                      {v.title}
-                    </Link>
+                    <div className="flex items-center gap-1.5">
+                      <Link href={`/admin/videos/${v.id}`} className="font-semibold text-gray-900 hover:text-blue-600">
+                        {v.title}
+                      </Link>
+                      {v.isFeatured && (
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200">
+                          Featured
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-gray-400">/{v.slug}</div>
                   </td>
                   <td className="px-4 py-3">
@@ -114,6 +133,19 @@ export default function AdminVideosPage() {
                   <td className="px-4 py-3 tabular-nums text-gray-600">{formatDuration(v.durationSeconds)}</td>
                   <td className="px-4 py-3 tabular-nums text-gray-600">{v.viewCount}</td>
                   <td className="px-4 py-3 text-right space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleFeatured(v)}
+                      title={v.isFeatured ? 'Unfeature video' : 'Feature video (pin to top)'}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
+                        v.isFeatured
+                          ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                          : 'border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      <Star className={`h-3 w-3 ${v.isFeatured ? 'fill-amber-500 text-amber-500' : ''}`} />
+                      {v.isFeatured ? 'Featured' : 'Feature'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => togglePublish(v)}

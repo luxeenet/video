@@ -92,10 +92,10 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
 
     const orderBy =
       sort === 'popular'
-        ? [{ viewCount: 'desc' as const }, { publishedAt: 'desc' as const }]
+        ? [{ isFeatured: 'desc' as const }, { viewCount: 'desc' as const }, { publishedAt: 'desc' as const }]
         : sort === 'recommended'
           ? [{ isFeatured: 'desc' as const }, { viewCount: 'desc' as const }, { publishedAt: 'desc' as const }]
-          : [{ publishedAt: 'desc' as const }, { createdAt: 'desc' as const }];
+          : [{ isFeatured: 'desc' as const }, { publishedAt: 'desc' as const }, { createdAt: 'desc' as const }];
 
     const [total, items] = await Promise.all([
       prisma.video.count({ where }),
