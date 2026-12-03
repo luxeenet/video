@@ -39,6 +39,8 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
   const [currentLevel, setCurrentLevel] = useState(-1); // -1 = Auto
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [aspectRatio, setAspectRatio] = useState<string>('16 / 9');
+  const [isPortrait, setIsPortrait] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -60,6 +62,8 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
+        startLevel: -1,
+        capLevelToPlayerSize: true,
       });
       hlsRef.current = hls;
       hls.loadSource(manifestUrl);
@@ -164,7 +168,14 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
     <div
       ref={containerRef}
       onContextMenu={(e) => e.preventDefault()}
-      className="relative aspect-video w-full overflow-hidden rounded-lg bg-black select-none"
+      style={isFullscreen ? undefined : { aspectRatio }}
+      className={`relative mx-auto overflow-hidden bg-black select-none ${
+        isFullscreen
+          ? 'h-full w-full'
+          : isPortrait
+            ? 'h-[78vh] max-w-full w-auto rounded-lg'
+            : 'w-full max-h-[82vh] rounded-lg'
+      }`}
     >
       <video
         ref={videoRef}
@@ -192,8 +203,13 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
           }
         }}
         onLoadedMetadata={() => {
-          if (videoRef.current) {
-            setDuration(videoRef.current.duration || 0);
+          const v = videoRef.current;
+          if (v) {
+            setDuration(v.duration || 0);
+            if (v.videoWidth > 0 && v.videoHeight > 0) {
+              setAspectRatio(`${v.videoWidth} / ${v.videoHeight}`);
+              setIsPortrait(v.videoHeight > v.videoWidth);
+            }
           }
         }}
         className="h-full w-full object-contain cursor-pointer"
