@@ -221,6 +221,19 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
         </div>
       )}
 
+      {!playing && !loading && !error && (
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label="Play video"
+          className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors hover:bg-black/30"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-xl backdrop-blur-sm transition-transform hover:scale-105">
+            <Play className="h-6 w-6 fill-current ml-0.5" />
+          </span>
+        </button>
+      )}
+
       {error && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-950/90 p-4 text-center text-white">
           <AlertCircle className="h-8 w-8 text-red-400" />

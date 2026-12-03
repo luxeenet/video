@@ -79,7 +79,7 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
         </div>
 
         <div className="mt-4 rounded-xl border border-white/10 bg-[#181c24] p-3.5 flex items-center justify-between">
-          <span className="text-xs font-medium text-zinc-400">One-time Pay-Per-View</span>
+          <span className="text-xs font-medium text-zinc-400">Bei ya Video</span>
           <span className="text-base font-bold text-white">{formatTzs(priceTzs)}</span>
         </div>
 

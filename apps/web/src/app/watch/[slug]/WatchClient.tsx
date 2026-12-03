@@ -20,6 +20,8 @@ export function WatchClient({
   const [showPurchase, setShowPurchase] = useState(false);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [thumbAspect, setThumbAspect] = useState('16 / 9');
+  const [thumbPortrait, setThumbPortrait] = useState(false);
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -73,7 +75,7 @@ export function WatchClient({
   return (
     <div className="space-y-5">
       {/* Player or Paywall Gate */}
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-black">
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-black flex items-center justify-center">
         {manifestUrl ? (
           <VideoPlayer
             videoId={video.id}
@@ -86,22 +88,34 @@ export function WatchClient({
             <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
           </div>
         ) : (
-          <div className="relative aspect-video w-full bg-[#0e1116]">
+          <div
+            style={{ aspectRatio: thumbAspect }}
+            className={`relative bg-[#0e1116] overflow-hidden ${
+              thumbPortrait ? 'h-[72vh] max-w-full w-auto mx-auto' : 'w-full max-h-[82vh]'
+            }`}
+          >
             {video.staticThumbnailUrl && (
               <img
                 src={video.staticThumbnailUrl}
                 alt={video.title}
-                className="h-full w-full object-cover opacity-35"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    setThumbAspect(`${img.naturalWidth} / ${img.naturalHeight}`);
+                    setThumbPortrait(img.naturalHeight > img.naturalWidth);
+                  }
+                }}
+                className="h-full w-full object-cover opacity-40"
               />
             )}
-            <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-white">
-              <div className="max-w-sm rounded-2xl border border-white/10 bg-[#12151b]/90 p-6 backdrop-blur-md shadow-2xl">
+            <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-white bg-gradient-to-t from-black/70 via-black/30 to-black/40">
+              <div className="max-w-sm rounded-2xl border border-white/15 bg-[#12151b]/90 p-6 backdrop-blur-md shadow-2xl">
                 <Lock className="mx-auto h-7 w-7 text-blue-400" />
                 <h2 className="mt-3 text-base font-semibold">
-                  {video.accessType === 'FREE' ? 'Ready to Watch' : `Unlock for ${formatTzs(video.priceTzs)}`}
+                  {video.accessType === 'FREE' ? 'Ready to Watch' : `Lipia ${formatTzs(video.priceTzs)}`}
                 </h2>
                 <p className="mt-1.5 text-xs text-zinc-400">
-                  {streamError || 'One-time Pay-Per-View access. No account required.'}
+                  {streamError || 'Lipia mara moja kutazama video hii.'}
                 </p>
                 {video.accessType === 'FREE' ? (
                   <button
