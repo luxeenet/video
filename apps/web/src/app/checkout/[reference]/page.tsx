@@ -86,42 +86,42 @@ export default function CheckoutPage() {
           {error ? (
             <div className="text-center space-y-3">
               <XCircle className="mx-auto h-10 w-10 text-red-400" />
-              <h1 className="text-lg font-semibold text-white">Checkout Unavailable</h1>
+              <h1 className="text-lg font-semibold text-white">Malipo Hayapatikani</h1>
               <p className="text-sm text-zinc-400">{error}</p>
             </div>
           ) : !purchase ? (
             <div className="flex flex-col items-center py-8">
               <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-              <p className="mt-3 text-sm text-zinc-400">Loading payment details...</p>
+              <p className="mt-3 text-sm text-zinc-400">Inapakia maelezo ya malipo...</p>
             </div>
           ) : purchase.status === 'PAID' ? (
             <div className="text-center space-y-4">
               <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
-              <h1 className="text-xl font-bold text-white">Payment Confirmed</h1>
+              <h1 className="text-xl font-bold text-white">Malipo Yamethibitishwa</h1>
               <p className="text-sm text-zinc-400">
-                Your lifetime access to <span className="font-medium text-white">{purchase.videoTitle}</span> is ready.
+                Video yako ya <span className="font-medium text-white">{purchase.videoTitle}</span> imefunguliwa.
               </p>
               <div className="rounded-xl border border-white/10 bg-[#181c24] p-3 text-xs text-zinc-400">
-                Save your Purchase Reference for recovery: <strong className="text-white">{purchase.reference}</strong>
+                Hifadhi Namba ya Kumbukumbu: <strong className="text-white">{purchase.reference}</strong>
               </div>
               <button
                 type="button"
                 onClick={() => router.push(`/${purchase.videoSlug}`)}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500"
               >
-                Watch Video Now <ArrowRight className="h-4 w-4" />
+                Tazama Video Sasa <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           ) : purchase.status === 'FAILED' || purchase.status === 'CANCELLED' ? (
             <div className="text-center space-y-4">
               <XCircle className="mx-auto h-12 w-12 text-red-400" />
-              <h1 className="text-xl font-bold text-white">Payment {purchase.status.toLowerCase()}</h1>
-              <p className="text-sm text-zinc-400">No funds were charged. You can try again from the video page.</p>
+              <h1 className="text-xl font-bold text-white">Malipo Hayakukamilika</h1>
+              <p className="text-sm text-zinc-400">Hakuna pesa iliyokatwa. Unaweza kujaribu tena.</p>
               <Link
                 href={`/${purchase.videoSlug}`}
                 className="inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500"
               >
-                Return to Video
+                Rudi Kwenye Video
               </Link>
             </div>
           ) : (
@@ -129,8 +129,8 @@ export default function CheckoutPage() {
               <div className="flex items-center gap-3">
                 <Clock className="h-8 w-8 text-blue-400 shrink-0" />
                 <div>
-                  <h1 className="text-lg font-bold text-white">Waiting for Mobile Money PIN</h1>
-                  <p className="text-xs text-zinc-400">Reference: {purchase.reference}</p>
+                  <h1 className="text-lg font-bold text-white">Inasubiri PIN ya Simu</h1>
+                  <p className="text-xs text-zinc-400">Kumbukumbu: {purchase.reference}</p>
                 </div>
               </div>
 
@@ -140,18 +140,18 @@ export default function CheckoutPage() {
                   <span className="font-medium text-white">{purchase.videoTitle}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-400">Amount</span>
+                  <span className="text-zinc-400">Kiasi</span>
                   <span className="font-bold text-white">{formatTzs(purchase.amountTzs)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-zinc-400">Phone</span>
+                  <span className="text-zinc-400">Namba</span>
                   <span className="font-medium text-white">{purchase.buyerPhoneMasked}</span>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-blue-500/25 bg-blue-500/10 p-3 text-xs text-blue-200">
-                Check your phone ({purchase.buyerPhoneMasked}) for the Mobile Money USSD prompt and enter your PIN to
-                complete payment. This page updates automatically.
+              <div className="rounded-xl border border-blue-500/25 bg-blue-500/10 p-3 text-xs leading-relaxed text-blue-200">
+                Angalia simu yako ({purchase.buyerPhoneMasked}) na uweke PIN kukamilisha malipo. Hakikisha una salio la
+                ziada kidogo la makato ya mtandao. Ukurasa huu utajisasisha moja kwa moja.
               </div>
 
               {process.env.NODE_ENV !== 'production' && (
