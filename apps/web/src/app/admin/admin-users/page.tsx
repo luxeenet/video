@@ -52,7 +52,7 @@ export default function AdminUsersPage() {
     <AdminShell>
       <h1 className="text-xl font-bold text-gray-900">Admin Users</h1>
 
-      <form onSubmit={handleCreate} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-5 rounded-lg border border-gray-200 bg-white p-4">
+      <form onSubmit={handleCreate} className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 rounded-lg border border-gray-200 bg-white p-4">
         <input
           type="text"
           required

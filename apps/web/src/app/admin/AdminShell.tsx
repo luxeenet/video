@@ -18,6 +18,8 @@ import {
   Loader2,
   Layers,
   Wallet,
+  Menu,
+  X,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
@@ -48,6 +50,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     apiFetch<{ data: AdminUser }>('/api/v1/admin/auth/me')
@@ -73,10 +80,99 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const navLinks = (
+    <nav className="flex-1 overflow-y-auto space-y-1 p-3">
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const active = pathname === item.href || (item.href !== '/admin/videos' && pathname.startsWith(item.href));
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={() => setMobileOpen(false)}
+            className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
+              active ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const userFooter = (
+    <div className="border-t border-gray-200 p-3 mt-auto">
+      <p className="truncate text-xs font-medium text-gray-900">{admin?.name}</p>
+      <p className="truncate text-[11px] text-gray-500">{admin?.email}</p>
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+      >
+        <LogOut className="h-3.5 w-3.5" />
+        Sign Out
+      </button>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="w-full border-b border-gray-200 bg-white md:w-60 md:border-b-0 md:border-r shrink-0">
-        <div className="flex h-14 items-center justify-between border-b border-gray-200 px-4">
+    <div className="flex min-h-screen flex-col md:flex-row bg-gray-50">
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-gray-200 bg-white px-4 md:hidden">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 text-gray-700 hover:bg-gray-100"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link href="/admin/dashboard" className="text-sm font-bold text-gray-900">
+            Admin Console
+          </Link>
+        </div>
+        <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+          {admin?.role}
+        </span>
+      </header>
+
+      {/* Mobile slide-over drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="flex h-14 items-center justify-between border-b border-gray-200 px-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-gray-900">Admin Console</span>
+                <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                  {admin?.role}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close navigation menu"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {navLinks}
+            {userFooter}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop sticky sidebar */}
+      <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r md:border-gray-200 md:bg-white">
+        <div className="flex h-14 items-center justify-between border-b border-gray-200 px-4 shrink-0">
           <Link href="/admin/dashboard" className="text-sm font-bold text-gray-900">
             Admin Console
           </Link>
@@ -84,41 +180,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             {admin?.role}
           </span>
         </div>
-
-        <nav className="flex flex-wrap gap-1 p-3 md:flex-col">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || (item.href !== '/admin/videos' && pathname.startsWith(item.href));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-xs font-medium transition-colors ${
-                  active ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-gray-200 p-3 mt-auto">
-          <p className="truncate text-xs font-medium text-gray-900">{admin?.name}</p>
-          <p className="truncate text-[11px] text-gray-500">{admin?.email}</p>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-3 flex w-full items-center gap-2 rounded-md border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
-        </div>
+        {navLinks}
+        {userFooter}
       </aside>
 
-      <main className="flex-1 p-6 max-w-6xl">{children}</main>
+      <main className="flex-1 min-w-0 w-full p-4 sm:p-6 max-w-6xl">{children}</main>
     </div>
   );
 }

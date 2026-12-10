@@ -77,7 +77,7 @@ export default function AdminPlatformsPage() {
                     {p.isActive ? 'Active' : 'Suspended'}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right space-x-2">
+                <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
                   <Link
                     href={`/${p.slug}`}
                     target="_blank"

@@ -87,7 +87,7 @@ export default function AdminWithdrawalsPage() {
                   <td className="px-4 py-3">
                     <span className="rounded bg-gray-100 px-2 py-0.5 font-medium text-gray-700">{w.status}</span>
                   </td>
-                  <td className="px-4 py-3 text-right space-x-1.5">
+                  <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
                     {(w.status === 'PENDING' || w.status === 'APPROVED') && (
                       <>
                         <button

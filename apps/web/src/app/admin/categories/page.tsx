@@ -49,7 +49,7 @@ export default function AdminCategoriesPage() {
           placeholder="Category name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="h-9 rounded-md border border-gray-300 px-3 text-xs"
+          className="h-9 w-full sm:w-auto rounded-md border border-gray-300 px-3 text-xs"
         />
         <input
           type="text"

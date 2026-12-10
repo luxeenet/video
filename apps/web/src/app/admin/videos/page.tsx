@@ -65,7 +65,7 @@ export default function AdminVideosPage() {
 
   return (
     <AdminShell>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Videos</h1>
           <p className="mt-1 text-xs text-gray-500">Manage uploaded videos, pricing, and publishing status.</p>
@@ -132,7 +132,7 @@ export default function AdminVideosPage() {
                   </td>
                   <td className="px-4 py-3 tabular-nums text-gray-600">{formatDuration(v.durationSeconds)}</td>
                   <td className="px-4 py-3 tabular-nums text-gray-600">{v.viewCount}</td>
-                  <td className="px-4 py-3 text-right space-x-2">
+                  <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
                     <button
                       type="button"
                       onClick={() => toggleFeatured(v)}
