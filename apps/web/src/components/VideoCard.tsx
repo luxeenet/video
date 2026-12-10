@@ -7,6 +7,7 @@ import { formatTzs, type VideoSummaryDTO } from '@ppv/shared';
 
 export function VideoCard({ video }: { video: VideoSummaryDTO }) {
   const [hovered, setHovered] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   const canAnimate =
     typeof window !== 'undefined' &&
@@ -24,11 +25,12 @@ export function VideoCard({ video }: { video: VideoSummaryDTO }) {
     >
       {/* Portrait / Tall Card Media matching mobile-first feed */}
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#181c24]">
-        {video.staticThumbnailUrl ? (
+        {video.staticThumbnailUrl && !imgFailed ? (
           <img
             src={showAnimated ? video.animatedThumbnailUrl! : video.staticThumbnailUrl}
             alt={video.title}
             loading="lazy"
+            onError={() => setImgFailed(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (

@@ -195,8 +195,7 @@ export class RuntimeConfigService {
       });
     }
 
-    const apiUrl = (process.env.API_URL || '').replace(/\/+$/, '');
-    const publicBase = apiUrl ? `${apiUrl}/api/v1/assets/public` : '/api/v1/assets/public';
+    const publicBase = (process.env.PUBLIC_ASSETS_BASE_URL || '/api/v1/assets/public').replace(/\/+$/, '');
     return new LocalStorageProvider(process.env.LOCAL_STORAGE_PATH || './storage', publicBase);
   }
 

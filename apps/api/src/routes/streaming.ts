@@ -276,7 +276,12 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
   // Public thumbnails and preview clips (never originals or hls)
   app.get('/api/v1/assets/public/*', async (req, reply) => {
     const params = req.params as { '*': string };
-    const key = (params['*'] || '').replace(/^\/+/, '');
+    let key = '';
+    try {
+      key = decodeURIComponent(params['*'] || '').replace(/^\/+/, '');
+    } catch {
+      return reply.code(400).send({ error: { code: 'BAD_REQUEST', message: 'Invalid asset path' } });
+    }
     if (!key || key.includes('..') || !key.startsWith('thumbnails/')) {
       return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Access denied' } });
     }
@@ -304,6 +309,7 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
     const { stream, contentLength } = await storage.getObjectStream(key);
     reply.header('Content-Type', contentType);
     reply.header('Cache-Control', 'public, max-age=86400');
+    reply.header('Cross-Origin-Resource-Policy', 'cross-origin');
     if (contentLength !== undefined) {
       reply.header('Content-Length', String(contentLength));
     }

@@ -19,6 +19,11 @@ import {
 import { optimizeAnimatedPreview, optimizeStaticImage } from '@ppv/video-processing';
 import { z } from 'zod';
 import { mapVideoToSummaryDTO } from '../lib/mappers.js';
+import {
+  getImageFallbackContentType,
+  isAllowedImageUpload,
+  normalizeVideoMimeType,
+} from '../lib/mediaValidation.js';
 import type { VideoJobQueue } from '../lib/queue.js';
 import { SECRET_SETTING_KEYS, type RuntimeConfigService } from '../lib/runtimeConfig.js';
 import { generateRandomToken, hashPassword, sha256Hex, verifyPassword } from '../lib/security.js';
@@ -29,9 +34,6 @@ export interface AdminRouteDeps {
   runtimeConfig: RuntimeConfigService;
   queue: VideoJobQueue;
 }
-
-const ALLOWED_VIDEO_MIME_PREFIXES = ['video/mp4', 'video/quicktime', 'video/x-matroska', 'video/webm', 'video/avi'];
-const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
 
 export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRouteDeps): Promise<void> {
   const { prisma, runtimeConfig, queue } = deps;
@@ -423,7 +425,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     const schema = z.object({
       videoId: z.string().min(1),
       filename: z.string().min(1).max(255),
-      mimeType: z.string().min(3).max(120),
+      mimeType: z.string().max(120).optional().default(''),
       totalBytes: z.number().int().positive(),
     });
     const body = schema.parse(req.body);
@@ -432,9 +434,10 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     if (body.totalBytes > maxBytes) {
       return reply.code(400).send({ error: { code: 'FILE_TOO_LARGE', message: 'Video exceeds maximum upload limit' } });
     }
-    if (!ALLOWED_VIDEO_MIME_PREFIXES.some((p) => body.mimeType.toLowerCase().startsWith(p))) {
+    const normalizedMime = normalizeVideoMimeType(body.mimeType, body.filename);
+    if (!normalizedMime) {
       return reply.code(400).send({
-        error: { code: 'INVALID_FILE_TYPE', message: 'Unsupported video format. Use MP4, MOV, MKV, or WebM.' },
+        error: { code: 'INVALID_FILE_TYPE', message: 'Unsupported video format. Use MP4, MOV, MKV, 3GP, or WebM.' },
       });
     }
 
@@ -450,7 +453,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
       data: {
         videoId: body.videoId,
         filename: body.filename,
-        mimeType: body.mimeType,
+        mimeType: normalizedMime,
         totalBytes: BigInt(body.totalBytes),
         storageKey,
         status: 'INITIATED',
@@ -458,7 +461,7 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     });
 
     const storage = await runtimeConfig.getStorageProvider();
-    const presignedUrl = await storage.getPresignedUploadUrl(storageKey, body.mimeType, 3600);
+    const presignedUrl = await storage.getPresignedUploadUrl(storageKey, normalizedMime, 3600);
 
     return reply.code(201).send({
       data: {
@@ -672,16 +675,30 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
         return { data: { previewClipUrl: storage.getPublicUrl(key) } };
       }
 
-      if (!ALLOWED_IMAGE_MIME.includes(file.mimetype.toLowerCase())) {
+      if (!isAllowedImageUpload(file.mimetype, file.filename)) {
         return reply.code(400).send({ error: { code: 'INVALID_IMAGE', message: 'Unsupported image format' } });
       }
 
       const outPath = path.join(workDir, 'static.webp');
-      await optimizeStaticImage(rawPath, outPath);
-      const key = `thumbnails/${id}/static-${Date.now()}.webp`;
-      await storage.putFile(key, outPath, 'image/webp', false);
-      await prisma.video.update({ where: { id }, data: { staticThumbnailKey: key } });
-      return { data: { staticThumbnailUrl: storage.getPublicUrl(key) } };
+      try {
+        await optimizeStaticImage(rawPath, outPath);
+        const key = `thumbnails/${id}/static-${Date.now()}.webp`;
+        await storage.putFile(key, outPath, 'image/webp', false);
+        await prisma.video.update({ where: { id }, data: { staticThumbnailKey: key } });
+        return { data: { staticThumbnailUrl: storage.getPublicUrl(key) } };
+      } catch {
+        const fallbackContentType = getImageFallbackContentType(file.filename, file.mimetype);
+        if (!fallbackContentType) {
+          return reply.code(400).send({
+            error: { code: 'INVALID_IMAGE', message: 'Could not process image. Please use JPG, PNG, or WebP.' },
+          });
+        }
+        const ext = path.extname(file.filename).toLowerCase() || '.jpg';
+        const key = `thumbnails/${id}/static-${Date.now()}${ext}`;
+        await storage.putFile(key, rawPath, fallbackContentType, false);
+        await prisma.video.update({ where: { id }, data: { staticThumbnailKey: key } });
+        return { data: { staticThumbnailUrl: storage.getPublicUrl(key) } };
+      }
     } finally {
       await rm(workDir, { recursive: true, force: true });
     }

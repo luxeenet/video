@@ -6,6 +6,7 @@ import { Upload, Loader2, Sparkles } from 'lucide-react';
 import { AdminShell } from '../../AdminShell';
 import { MediaDropzone } from '../../components/MediaDropzone';
 import { apiFetch } from '@/lib/api';
+import { uploadThumbnailFile, uploadVideoFile } from '@/lib/upload';
 
 interface Category {
   id: string;
@@ -71,65 +72,37 @@ export default function AdminVideoUploadPage() {
 
       if (staticThumb) {
         setStage('Uploading & optimizing static thumbnail...');
-        const fd = new FormData();
-        fd.append('file', staticThumb);
-        await fetch(`/api/v1/admin/videos/${videoId}/thumbnails?kind=static`, {
-          method: 'POST',
-          body: fd,
-          credentials: 'include',
-        });
+        await uploadThumbnailFile(`/api/v1/admin/videos/${videoId}/thumbnails?kind=static`, staticThumb);
       }
 
       if (animatedThumb) {
         setStage('Uploading & optimizing animated preview...');
-        const fd = new FormData();
-        fd.append('file', animatedThumb);
-        await fetch(`/api/v1/admin/videos/${videoId}/thumbnails?kind=animated`, {
-          method: 'POST',
-          body: fd,
-          credentials: 'include',
-        });
+        await uploadThumbnailFile(`/api/v1/admin/videos/${videoId}/thumbnails?kind=animated`, animatedThumb);
       }
 
       setStage('Initiating secure video upload...');
+      const videoContentType = videoFile.type || 'video/mp4';
       const initRes = await apiFetch<{
         data: { uploadId: string; mode: 'chunked' | 's3-presigned'; presignedUrl: string | null };
       }>('/api/v1/admin/uploads/initiate', {
         method: 'POST',
         body: JSON.stringify({
           videoId,
-          filename: videoFile.name,
-          mimeType: videoFile.type || 'video/mp4',
+          filename: videoFile.name || 'video.mp4',
+          mimeType: videoContentType,
           totalBytes: videoFile.size,
         }),
       });
 
-      if (initRes.data.mode === 's3-presigned' && initRes.data.presignedUrl) {
-        setStage('Uploading directly to private object storage...');
-        const putRes = await fetch(initRes.data.presignedUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': videoFile.type || 'video/mp4' },
-          body: videoFile,
-        });
-        if (!putRes.ok) throw new Error('Direct storage upload failed');
-        setProgress(100);
-      } else {
-        setStage('Uploading video chunks...');
-        const chunkSize = 5 * 1024 * 1024;
-        let offset = 0;
-        while (offset < videoFile.size) {
-          const slice = videoFile.slice(offset, offset + chunkSize);
-          const chunkRes = await fetch(`/api/v1/admin/uploads/${initRes.data.uploadId}/chunk`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/octet-stream' },
-            body: slice,
-            credentials: 'include',
-          });
-          if (!chunkRes.ok) throw new Error('Chunk upload failed');
-          offset += slice.size;
-          setProgress(Math.round((offset / videoFile.size) * 100));
-        }
-      }
+      await uploadVideoFile({
+        file: videoFile,
+        mode: initRes.data.mode,
+        presignedUrl: initRes.data.presignedUrl,
+        chunkEndpoint: `/api/v1/admin/uploads/${initRes.data.uploadId}/chunk`,
+        contentType: videoContentType,
+        onProgress: setProgress,
+        onStage: setStage,
+      });
 
       setStage('Queued for FFmpeg HLS transcoding (auto-publishes when ready)...');
       await apiFetch(`/api/v1/admin/uploads/${initRes.data.uploadId}/complete`, { method: 'POST' });
@@ -276,8 +249,8 @@ export default function AdminVideoUploadPage() {
         <div className="lg:col-span-5 space-y-5 rounded-xl border border-gray-200 bg-white p-6">
           <MediaDropzone
             label="Source Video File"
-            hint="MP4, MOV, MKV, or WebM (up to 5 GB)"
-            accept="video/*"
+            hint="MP4, MOV, MKV, 3GP, or WebM (up to 5 GB)"
+            accept="video/*,.mp4,.mov,.m4v,.mkv,.webm,.3gp"
             kind="video"
             file={videoFile}
             onChange={setVideoFile}
@@ -286,8 +259,8 @@ export default function AdminVideoUploadPage() {
 
           <MediaDropzone
             label="Static Thumbnail"
-            hint="JPG, PNG, or WebP (auto-extracted if skipped)"
-            accept="image/jpeg,image/png,image/webp"
+            hint="JPG, PNG, WebP, or HEIC (auto-extracted if skipped)"
+            accept="image/*"
             kind="image"
             file={staticThumb}
             onChange={setStaticThumb}

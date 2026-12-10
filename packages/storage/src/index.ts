@@ -8,8 +8,7 @@ export * from './s3.js';
 
 export function createStorageProviderFromEnv(env: NodeJS.ProcessEnv = process.env): StorageProvider {
   const driver = (env.STORAGE_DRIVER || 'local').toLowerCase();
-  const apiUrl = (env.API_URL || '').replace(/\/+$/, '');
-  const publicBase = apiUrl ? `${apiUrl}/api/v1/assets/public` : '/api/v1/assets/public';
+  const publicBase = (env.PUBLIC_ASSETS_BASE_URL || '/api/v1/assets/public').replace(/\/+$/, '');
 
   if (driver === 's3' || driver === 'r2') {
     const bucket = env.S3_BUCKET;

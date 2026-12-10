@@ -32,7 +32,12 @@ export class S3StorageProvider implements StorageProvider {
 
   constructor(config: S3StorageConfig) {
     this.bucket = config.bucket;
-    this.publicCdnUrl = config.publicCdnUrl?.replace(/\/+$/, '');
+    const rawCdn = config.publicCdnUrl?.trim().replace(/\/+$/, '');
+    this.publicCdnUrl = rawCdn
+      ? /^https?:\/\//i.test(rawCdn)
+        ? rawCdn
+        : `https://${rawCdn}`
+      : undefined;
     this.disableAcl = config.disableAcl ?? Boolean(config.endpoint?.includes('r2.cloudflarestorage.com'));
     this.client = new S3Client({
       region: config.region,
