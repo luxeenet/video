@@ -25,6 +25,12 @@ const TEMPLATES = [
     description: 'Bold dark studio showcase highlighting your top featured release at the top.',
     previewBg: 'bg-gradient-to-br from-blue-950 to-[#0b0d10]',
   },
+  {
+    id: 'vertical-feed' as const,
+    name: 'Vertical Feed (Reels)',
+    description: 'Full-screen vertical swipe feed with centered play, action rail & frosted CTA.',
+    previewBg: 'bg-gradient-to-br from-purple-700/80 via-[#151722] to-[#0b0d10]',
+  },
 ];
 
 export default function NewCreatorPlatformPage() {
@@ -32,7 +38,7 @@ export default function NewCreatorPlatformPage() {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
-  const [templateId, setTemplateId] = useState<'cinema-dark' | 'minimal-grid' | 'spotlight-pro'>('cinema-dark');
+  const [templateId, setTemplateId] = useState<'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed'>('cinema-dark');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,7 +118,7 @@ export default function NewCreatorPlatformPage() {
           <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wide">
             Choose Storefront Template
           </label>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {TEMPLATES.map((tpl) => {
               const selected = templateId === tpl.id;
               return (

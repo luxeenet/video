@@ -14,7 +14,7 @@ interface PlatformDetail {
     name: string;
     slug: string;
     description: string | null;
-    templateId: 'cinema-dark' | 'minimal-grid' | 'spotlight-pro';
+    templateId: 'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed';
   };
   metrics: {
     totalVideos: number;
@@ -42,7 +42,7 @@ export default function CreatorPlatformAdminPage() {
   const [videos, setVideos] = useState<CreatorVideo[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCatName, setNewCatName] = useState('');
-  const [templateId, setTemplateId] = useState<'cinema-dark' | 'minimal-grid' | 'spotlight-pro'>('cinema-dark');
+  const [templateId, setTemplateId] = useState<'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed'>('cinema-dark');
   const [savingTpl, setSavingTpl] = useState(false);
 
   const loadAll = () => {
@@ -96,7 +96,7 @@ export default function CreatorPlatformAdminPage() {
     loadAll();
   };
 
-  const handleSaveTemplate = async (nextTpl: 'cinema-dark' | 'minimal-grid' | 'spotlight-pro') => {
+  const handleSaveTemplate = async (nextTpl: 'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed') => {
     setTemplateId(nextTpl);
     setSavingTpl(true);
     await apiFetch(`/api/v1/creator/platforms/${id}`, {
@@ -281,8 +281,8 @@ export default function CreatorPlatformAdminPage() {
             <h2 className="text-sm font-semibold text-white">Storefront Template</h2>
             {savingTpl && <span className="text-[11px] text-blue-400">Saving...</span>}
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {(['cinema-dark', 'minimal-grid', 'spotlight-pro'] as const).map((tpl) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(['cinema-dark', 'minimal-grid', 'spotlight-pro', 'vertical-feed'] as const).map((tpl) => (
               <button
                 key={tpl}
                 type="button"

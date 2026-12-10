@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import { Play, Search } from 'lucide-react';
+import { Play, Search, X } from 'lucide-react';
 import type { VideoSummaryDTO } from '@ppv/shared';
+import { VerticalFeedStorefront } from './VerticalFeedStorefront';
 import { VideoCard } from './VideoCard';
 
 export interface StorefrontProps {
@@ -24,6 +25,18 @@ export function PlatformStorefront({
   activeCategory = '',
   searchQuery = '',
 }: StorefrontProps) {
+  if (platform.templateId === 'vertical-feed') {
+    return (
+      <VerticalFeedStorefront
+        platform={platform}
+        categories={categories}
+        videos={videos}
+        activeCategory={activeCategory}
+        searchQuery={searchQuery}
+      />
+    );
+  }
+
   const isLight = platform.templateId === 'minimal-grid';
   const isSpotlight = platform.templateId === 'spotlight-pro';
   const spotlightVideo = isSpotlight && videos.length > 0 ? videos[0] : null;
@@ -46,19 +59,29 @@ export function PlatformStorefront({
           </Link>
 
           <form action={`/${platform.slug}`} method="GET" className="flex-1 max-w-sm">
-            <div className="relative">
-              <Search className={`pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 ${isLight ? 'text-gray-400' : 'text-zinc-500'}`} />
+            <div className="relative flex items-center">
+              <Search className={`pointer-events-none absolute left-3 h-4 w-4 ${isLight ? 'text-gray-400' : 'text-zinc-500'}`} />
+              {activeCategory && <input type="hidden" name="category" value={activeCategory} />}
               <input
                 type="search"
                 name="q"
                 defaultValue={searchQuery}
                 placeholder={`Search ${platform.name}...`}
-                className={`h-9 w-full rounded-full pl-9 pr-4 text-xs focus:outline-none ${
+                className={`h-9 w-full rounded-full pl-9 pr-8 text-xs focus:outline-none ${
                   isLight
                     ? 'border border-gray-200 bg-gray-100 text-gray-900 focus:border-blue-600'
                     : 'border border-white/10 bg-[#181c24] text-white placeholder-zinc-500 focus:border-blue-500'
                 }`}
               />
+              {searchQuery && (
+                <Link
+                  href={`/${platform.slug}${activeCategory ? `?category=${encodeURIComponent(activeCategory)}` : ''}`}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 text-zinc-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Link>
+              )}
             </div>
           </form>
 
