@@ -51,6 +51,7 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
       supportEmail:
         map.get('supportEmail') || process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@kinostream.example',
       currency: 'TZS',
+      showCreatorCtaOnHome: map.get('showCreatorCtaOnHome') !== 'false',
     };
   });
 

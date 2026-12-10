@@ -139,8 +139,9 @@ export const updateSettingsSchema = z.object({
   streamWatermarkText: z.string().trim().max(80).optional(),
   maxUploadSizeBytes: z.coerce.number().int().min(1048576).max(21474836480).optional(),
 
-  // Marketplace Commission (%)
+  // Marketplace Commission (%) & Home Banner
   withdrawalCommissionPercent: z.coerce.number().int().min(0).max(50).optional(),
+  showCreatorCtaOnHome: z.union([z.boolean(), z.enum(['true', 'false'])]).optional(),
 });
 
 export const creatorRegisterSchema = z.object({

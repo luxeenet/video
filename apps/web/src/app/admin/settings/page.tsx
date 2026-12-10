@@ -30,6 +30,7 @@ interface AdminSettingsView {
   streamWatermarkText: string;
   maxUploadSizeBytes: number;
   withdrawalCommissionPercent: number;
+  showCreatorCtaOnHome: boolean;
 }
 
 export default function AdminSettingsPage() {
@@ -56,6 +57,7 @@ export default function AdminSettingsPage() {
   const [streamWatermarkText, setStreamWatermarkText] = useState('');
   const [maxUploadGb, setMaxUploadGb] = useState('5');
   const [withdrawalCommissionPercent, setWithdrawalCommissionPercent] = useState('10');
+  const [showCreatorCtaOnHome, setShowCreatorCtaOnHome] = useState(true);
 
   const [saving, setSaving] = useState(false);
   const [testingStorage, setTestingStorage] = useState(false);
@@ -80,6 +82,7 @@ export default function AdminSettingsPage() {
         setStreamWatermarkText(d.streamWatermarkText || '');
         setMaxUploadGb(String(Math.max(1, Math.round((d.maxUploadSizeBytes || 5368709120) / 1073741824))));
         setWithdrawalCommissionPercent(String(d.withdrawalCommissionPercent ?? 10));
+        setShowCreatorCtaOnHome(d.showCreatorCtaOnHome !== false);
         setSonicpesaApiKey('');
         setSonicpesaApiSecret('');
         setSonicpesaWebhookSecret('');
@@ -120,6 +123,7 @@ export default function AdminSettingsPage() {
           streamWatermarkText,
           maxUploadSizeBytes: Math.max(1, Number(maxUploadGb || '5')) * 1024 * 1024 * 1024,
           withdrawalCommissionPercent: Math.min(50, Math.max(0, Number(withdrawalCommissionPercent || '10'))),
+          showCreatorCtaOnHome,
         }),
       });
       setStatusMsg({ type: 'ok', text: 'Settings encrypted and saved. Active immediately.' });
@@ -453,6 +457,18 @@ export default function AdminSettingsPage() {
             <p className="mt-1 text-[11px] text-gray-500">
               Percentage deducted when a creator requests cash-out (0% – 50%).
             </p>
+          </div>
+
+          <div className="pt-2 border-t border-gray-100">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showCreatorCtaOnHome}
+                onChange={(e) => setShowCreatorCtaOnHome(e.target.checked)}
+                className="h-4 w-4 rounded border-gray-300 text-blue-600"
+              />
+              Show &ldquo;Launch Your Own Video Platform&rdquo; banner on homepage
+            </label>
           </div>
         </section>
 

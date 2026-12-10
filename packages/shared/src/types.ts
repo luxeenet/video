@@ -46,6 +46,7 @@ export interface PublicBrandSettings {
   brandTagline: string;
   supportEmail: string;
   currency: 'TZS';
+  showCreatorCtaOnHome?: boolean;
 }
 
 export interface VideoSummaryDTO {

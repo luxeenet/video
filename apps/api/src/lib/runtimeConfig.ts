@@ -139,6 +139,7 @@ export class RuntimeConfigService {
       streamWatermarkText: val('streamWatermarkText', process.env.STREAM_WATERMARK_TEXT || ''),
       maxUploadSizeBytes: Number(val('maxUploadSizeBytes', process.env.MAX_UPLOAD_SIZE_BYTES || '5368709120')),
       withdrawalCommissionPercent: Number(val('withdrawalCommissionPercent', '10')),
+      showCreatorCtaOnHome: val('showCreatorCtaOnHome', 'true') !== 'false',
     };
   }
 
