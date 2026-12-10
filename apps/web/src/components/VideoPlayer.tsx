@@ -29,6 +29,8 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
   const viewSentRef = useRef(false);
 
   const [playing, setPlaying] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
   const [muted, setMuted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,8 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
 
     setLoading(true);
     setError(null);
+    setHasStarted(false);
+    setPosterFailed(false);
 
     const storageKey = `ppv_resume_${videoId}`;
     const savedTime = Number(localStorage.getItem(storageKey) || '0');
@@ -173,19 +177,19 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
         isFullscreen
           ? 'h-full w-full'
           : isPortrait
-            ? 'h-[78vh] max-w-full w-auto rounded-lg'
-            : 'w-full max-h-[82vh] rounded-lg'
+            ? 'w-full max-w-[440px] max-h-[78vh] rounded-xl'
+            : 'w-full max-h-[80vh] rounded-xl'
       }`}
     >
       <video
         ref={videoRef}
-        poster={posterUrl || undefined}
         playsInline
         controlsList="nodownload noplaybackrate"
         disablePictureInPicture
         onClick={togglePlay}
         onPlay={() => {
           setPlaying(true);
+          setHasStarted(true);
           if (!viewSentRef.current) {
             viewSentRef.current = true;
             onViewRecorded?.();
@@ -214,6 +218,24 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
         }}
         className="h-full w-full object-contain cursor-pointer"
       />
+
+      {!hasStarted && posterUrl && !posterFailed && !error && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden bg-black">
+          <img
+            src={posterUrl}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover blur-2xl scale-110 opacity-45"
+          />
+          <img
+            src={posterUrl}
+            alt=""
+            onError={() => setPosterFailed(true)}
+            className="absolute inset-0 h-full w-full object-contain"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25" />
+        </div>
+      )}
 
       {loading && !error && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">

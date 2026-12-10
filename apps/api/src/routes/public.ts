@@ -57,10 +57,11 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
 
   app.get('/api/v1/categories', async () => {
     const categories = await prisma.category.findMany({
+      where: { platformId: null },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       include: {
         _count: {
-          select: { videos: { where: { status: 'PUBLISHED' } } },
+          select: { videos: { where: { status: 'PUBLISHED', platformId: null } } },
         },
       },
     });
@@ -86,6 +87,7 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
 
     const where = {
       status: 'PUBLISHED' as const,
+      platformId: null,
       ...(category ? { category: { slug: category } } : {}),
       ...(accessType ? { accessType } : {}),
       ...(sort === 'featured' ? { isFeatured: true } : {}),
@@ -131,6 +133,7 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
 
     const where = {
       status: 'PUBLISHED' as const,
+      platformId: null,
       ...(category ? { category: { slug: category } } : {}),
       ...(accessType ? { accessType } : {}),
       ...(q
@@ -211,15 +214,17 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
     const { id } = req.params as { id: string };
     const target = await prisma.video.findUnique({
       where: { id },
-      select: { id: true, categoryId: true, tags: true },
+      select: { id: true, platformId: true, categoryId: true, tags: true },
     });
 
     if (!target) {
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Video not found' } });
     }
 
+    const scopePlatformId = target.platformId ?? null;
+
     const manualRelations = await prisma.videoRelation.findMany({
-      where: { sourceVideoId: id, relatedVideo: { status: 'PUBLISHED' } },
+      where: { sourceVideoId: id, relatedVideo: { status: 'PUBLISHED', platformId: scopePlatformId } },
       orderBy: { sortOrder: 'asc' },
       take: 6,
       include: {
@@ -236,6 +241,7 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
       const fallback = await prisma.video.findMany({
         where: {
           status: 'PUBLISHED',
+          platformId: scopePlatformId,
           id: { notIn: Array.from(excludeIds) },
           ...(target.categoryId ? { categoryId: target.categoryId } : {}),
         },
