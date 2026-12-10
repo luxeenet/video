@@ -23,6 +23,7 @@ import {
   getImageFallbackContentType,
   isAllowedImageUpload,
   normalizeVideoMimeType,
+  writeUploadChunk,
 } from '../lib/mediaValidation.js';
 import type { VideoJobQueue } from '../lib/queue.js';
 import { SECRET_SETTING_KEYS, type RuntimeConfigService } from '../lib/runtimeConfig.js';
@@ -473,11 +474,12 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     });
   });
 
-  app.put('/api/v1/admin/uploads/:uploadId/chunk', async (req, reply) => {
+  app.put('/api/v1/admin/uploads/:uploadId/chunk', { config: { rateLimit: false } }, async (req, reply) => {
     const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN', 'EDITOR']);
     if (!admin) return;
 
     const { uploadId } = req.params as { uploadId: string };
+    const { offset } = req.query as { offset?: string };
     const session = await prisma.uploadSession.findUnique({ where: { id: uploadId } });
     if (!session) {
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Upload session not found' } });
@@ -492,13 +494,13 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
     const buf = Buffer.concat(chunks);
-    await appendFile(tempFile, buf);
+    const writtenSize = await writeUploadChunk(tempFile, buf, offset);
 
     const updated = await prisma.uploadSession.update({
       where: { id: uploadId },
       data: {
         status: 'UPLOADING',
-        receivedBytes: { increment: BigInt(buf.length) },
+        receivedBytes: offset !== undefined ? BigInt(writtenSize) : { increment: BigInt(buf.length) },
       },
     });
 

@@ -1,3 +1,4 @@
+import { appendFile, open } from 'node:fs/promises';
 import path from 'node:path';
 
 const VIDEO_EXT_TO_MIME: Record<string, string> = {
@@ -41,6 +42,7 @@ export function normalizeVideoMimeType(mimeType: string | undefined, filename: s
   }
 
   if (!cleanMime || cleanMime === 'application/octet-stream' || cleanMime === 'binary/octet-stream') {
+    if (!ext) return 'video/mp4';
     return VIDEO_EXT_TO_MIME[ext] ?? null;
   }
 
@@ -79,5 +81,25 @@ export function getImageFallbackContentType(filename: string, mimeType?: string)
     return cleanMime === 'image/jpg' ? 'image/jpeg' : cleanMime;
   }
   return null;
+}
+
+/**
+ * Writes an upload chunk idempotently at `offset` when provided (preventing duplicate
+ * bytes on mobile retry), or appends sequentially when `offset` is omitted.
+ */
+export async function writeUploadChunk(tempFile: string, buf: Buffer, offsetRaw?: string): Promise<number> {
+  const offset = offsetRaw !== undefined ? Number(offsetRaw) : NaN;
+  if (Number.isInteger(offset) && offset >= 0) {
+    const fh = await open(tempFile, 'a+');
+    try {
+      await fh.write(buf, 0, buf.length, offset);
+      const info = await fh.stat();
+      return info.size;
+    } finally {
+      await fh.close();
+    }
+  }
+  await appendFile(tempFile, buf);
+  return buf.length;
 }
 

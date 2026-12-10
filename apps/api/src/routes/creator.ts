@@ -24,6 +24,7 @@ import {
   getImageFallbackContentType,
   isAllowedImageUpload,
   normalizeVideoMimeType,
+  writeUploadChunk,
 } from '../lib/mediaValidation.js';
 import type { VideoJobQueue } from '../lib/queue.js';
 import type { RuntimeConfigService } from '../lib/runtimeConfig.js';
@@ -535,10 +536,11 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
     });
   });
 
-  app.put('/api/v1/creator/uploads/:uploadId/chunk', async (req, reply) => {
+  app.put('/api/v1/creator/uploads/:uploadId/chunk', { config: { rateLimit: false } }, async (req, reply) => {
     const creator = await requireCreator(req, reply, prisma);
     if (!creator) return;
     const { uploadId } = req.params as { uploadId: string };
+    const { offset } = req.query as { offset?: string };
 
     const session = await prisma.uploadSession.findUnique({
       where: { id: uploadId },
@@ -557,11 +559,14 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
     const buf = Buffer.concat(chunks);
-    await appendFile(tempFile, buf);
+    const writtenSize = await writeUploadChunk(tempFile, buf, offset);
 
     const updated = await prisma.uploadSession.update({
       where: { id: uploadId },
-      data: { status: 'UPLOADING', receivedBytes: { increment: BigInt(buf.length) } },
+      data: {
+        status: 'UPLOADING',
+        receivedBytes: offset !== undefined ? BigInt(writtenSize) : { increment: BigInt(buf.length) },
+      },
     });
 
     return {

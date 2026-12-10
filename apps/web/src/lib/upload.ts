@@ -17,6 +17,7 @@ function putPresignedWithProgress(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('PUT', url, true);
+    xhr.timeout = 120_000;
     xhr.setRequestHeader('Content-Type', contentType);
 
     xhr.upload.onprogress = (evt) => {
@@ -40,15 +41,20 @@ function putPresignedWithProgress(
   });
 }
 
-async function uploadChunkWithRetry(endpoint: string, slice: Blob, retries = 3): Promise<void> {
+async function uploadChunkWithRetry(endpoint: string, offset: number, slice: Blob, retries = 4): Promise<void> {
+  const separator = endpoint.includes('?') ? '&' : '?';
+  const targetUrl = `${endpoint}${separator}offset=${offset}`;
   let lastError: unknown;
   for (let attempt = 0; attempt < retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 90_000);
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(targetUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/octet-stream' },
         body: slice,
         credentials: 'include',
+        signal: controller.signal,
       });
       if (res.ok) return;
       const body = await res.json().catch(() => null);
@@ -56,8 +62,10 @@ async function uploadChunkWithRetry(endpoint: string, slice: Blob, retries = 3):
     } catch (err) {
       lastError = err;
       if (attempt < retries - 1) {
-        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw lastError instanceof Error ? lastError : new Error('Chunk upload failed');
@@ -84,11 +92,11 @@ export async function uploadVideoFile(opts: UploadVideoOptions): Promise<void> {
   }
 
   onStage?.('Uploading video chunks...');
-  const chunkSize = 2 * 1024 * 1024;
+  const chunkSize = 4 * 1024 * 1024;
   let offset = 0;
   while (offset < file.size) {
     const slice = file.slice(offset, offset + chunkSize);
-    await uploadChunkWithRetry(chunkEndpoint, slice, 3);
+    await uploadChunkWithRetry(chunkEndpoint, offset, slice, 4);
     offset += slice.size;
     onProgress(Math.round((offset / file.size) * 100));
   }

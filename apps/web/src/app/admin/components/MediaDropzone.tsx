@@ -34,15 +34,17 @@ export function MediaDropzone({
   const [dragging, setDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
+  const skipLargeVideoPreview = kind === 'video' && Boolean(file && file.size > 50 * 1024 * 1024);
+
   useEffect(() => {
-    if (!file) {
+    if (!file || skipLargeVideoPreview) {
       setPreviewUrl(null);
       return;
     }
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [file]);
+  }, [file, skipLargeVideoPreview]);
 
   const activePreview = previewUrl || existingUrl || null;
   const isVideoPreview =
@@ -113,10 +115,18 @@ export function MediaDropzone({
               : 'border-gray-300 bg-gray-50/60 hover:border-blue-400 hover:bg-blue-50/30'
         }`}
       >
-        {activePreview ? (
+        {activePreview || skipLargeVideoPreview ? (
           <div className="relative">
             <div className="aspect-video w-full bg-gray-900 overflow-hidden">
-              {isVideoPreview ? (
+              {skipLargeVideoPreview ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-white">
+                  <Film className="h-8 w-8 text-blue-400" />
+                  <p className="max-w-full truncate text-xs font-medium">{file?.name}</p>
+                  <p className="text-[11px] text-gray-400">
+                    {file ? `${formatBytes(file.size)} • Ready to upload` : 'Ready to upload'}
+                  </p>
+                </div>
+              ) : isVideoPreview && activePreview ? (
                 <video
                   src={activePreview}
                   controls={kind === 'video'}
@@ -129,9 +139,9 @@ export function MediaDropzone({
                   }}
                   className="h-full w-full object-contain"
                 />
-              ) : (
+              ) : activePreview ? (
                 <img src={activePreview} alt={label} className="h-full w-full object-cover" />
-              )}
+              ) : null}
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-gray-200 bg-white px-3 py-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
