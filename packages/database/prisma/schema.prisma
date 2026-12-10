@@ -58,6 +58,13 @@ enum EntitlementStatus {
   REVOKED
 }
 
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  PAID
+  REJECTED
+}
+
 model Admin {
   id           String          @id @default(cuid())
   email        String          @unique
@@ -89,21 +96,25 @@ model AdminSession {
 }
 
 model Category {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
+  platformId  String?
   name        String
-  slug        String   @unique
+  slug        String    @unique
   description String?
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
+  platform    Platform? @relation(fields: [platformId], references: [id], onDelete: Cascade)
   videos      Video[]
 
   @@index([sortOrder])
+  @@index([platformId])
 }
 
 model Video {
   id                   String          @id @default(cuid())
+  platformId           String?
   title                String
   slug                 String          @unique
   description          String
@@ -125,6 +136,7 @@ model Video {
   createdAt            DateTime        @default(now())
   updatedAt            DateTime        @updatedAt
 
+  platform             Platform?       @relation(fields: [platformId], references: [id], onDelete: SetNull)
   category             Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   assets               VideoAsset[]
   variants             VideoVariant[]
@@ -137,6 +149,7 @@ model Video {
 
   @@index([status, publishedAt])
   @@index([categoryId, status])
+  @@index([platformId, status])
   @@index([isFeatured, status])
   @@index([viewCount])
 }
@@ -330,5 +343,80 @@ model PlatformSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+model CreatorUser {
+  id           String              @id @default(cuid())
+  email        String              @unique
+  passwordHash String
+  name         String
+  phone        String?
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  sessions     CreatorSession[]
+  platforms    Platform[]
+  withdrawals  WithdrawalRequest[]
+}
+
+model CreatorSession {
+  id        String      @id @default(cuid())
+  creatorId String
+  tokenHash String      @unique
+  ipAddress String?
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime    @default(now())
+
+  creator   CreatorUser @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@index([expiresAt])
+}
+
+model Platform {
+  id          String              @id @default(cuid())
+  ownerId     String
+  name        String
+  slug        String              @unique
+  description String?
+  templateId  String              @default("cinema-dark")
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  owner       CreatorUser         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  videos      Video[]
+  categories  Category[]
+  withdrawals WithdrawalRequest[]
+
+  @@index([ownerId])
+}
+
+model WithdrawalRequest {
+  id                String           @id @default(cuid())
+  platformId        String
+  creatorId         String
+  grossAmountTzs    Int
+  commissionPercent Int
+  feeTzs            Int
+  netAmountTzs      Int
+  method            String
+  accountNumber     String
+  accountName       String
+  status            WithdrawalStatus @default(PENDING)
+  adminNote         String?
+  providerRef       String?
+  processedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  platform          Platform         @relation(fields: [platformId], references: [id], onDelete: Restrict)
+  creator           CreatorUser      @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+
+  @@index([platformId, status])
+  @@index([creatorId, createdAt])
+  @@index([status, createdAt])
 }
 

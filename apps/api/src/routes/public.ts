@@ -280,5 +280,102 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
 
     return { ok: true };
   });
+
+  // --- Public Creator Platforms (Marketplace & Storefronts) ---
+  app.get('/api/v1/platforms', async () => {
+    const platforms = await prisma.platform.findMany({
+      where: { isActive: true },
+      orderBy: { createdAt: 'desc' },
+      take: 24,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        templateId: true,
+        createdAt: true,
+        _count: { select: { videos: { where: { status: 'PUBLISHED' } } } },
+      },
+    });
+    return {
+      data: platforms.map((p) => ({
+        id: p.id,
+        name: p.name,
+        slug: p.slug,
+        description: p.description,
+        templateId: p.templateId,
+        videoCount: p._count.videos,
+      })),
+    };
+  });
+
+  app.get('/api/v1/platforms/:slug', async (req, reply) => {
+    const { slug } = req.params as { slug: string };
+    const querySchema = paginationQuerySchema.extend({
+      category: z.string().optional(),
+      q: z.string().trim().optional(),
+    });
+    const { page, limit, category, q } = querySchema.parse(req.query);
+
+    const platform = await prisma.platform.findFirst({
+      where: { slug: { equals: slug, mode: 'insensitive' }, isActive: true },
+      include: {
+        categories: {
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          include: { _count: { select: { videos: { where: { status: 'PUBLISHED' } } } } },
+        },
+      },
+    });
+
+    if (!platform) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Platform not found' } });
+    }
+
+    const where = {
+      platformId: platform.id,
+      status: 'PUBLISHED' as const,
+      ...(category ? { category: { slug: category } } : {}),
+      ...(q
+        ? {
+            OR: [
+              { title: { contains: q, mode: 'insensitive' as const } },
+              { description: { contains: q, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, items] = await Promise.all([
+      prisma.video.count({ where }),
+      prisma.video.findMany({
+        where,
+        orderBy: [{ isFeatured: 'desc' }, { publishedAt: 'desc' }, { createdAt: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+        include: { category: { select: { id: true, name: true, slug: true } } },
+      }),
+    ]);
+
+    const storage = await runtimeConfig.getStorageProvider();
+    return {
+      data: {
+        platform: {
+          id: platform.id,
+          name: platform.name,
+          slug: platform.slug,
+          description: platform.description,
+          templateId: platform.templateId,
+        },
+        categories: platform.categories.map((c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          videoCount: c._count.videos,
+        })),
+        videos: items.map((v) => mapVideoToSummaryDTO(v, storage)),
+        pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      },
+    };
+  });
 }
 

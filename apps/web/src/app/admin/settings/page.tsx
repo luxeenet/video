@@ -29,6 +29,7 @@ interface AdminSettingsView {
   s3PublicCdnUrl: string;
   streamWatermarkText: string;
   maxUploadSizeBytes: number;
+  withdrawalCommissionPercent: number;
 }
 
 export default function AdminSettingsPage() {
@@ -54,6 +55,7 @@ export default function AdminSettingsPage() {
 
   const [streamWatermarkText, setStreamWatermarkText] = useState('');
   const [maxUploadGb, setMaxUploadGb] = useState('5');
+  const [withdrawalCommissionPercent, setWithdrawalCommissionPercent] = useState('10');
 
   const [saving, setSaving] = useState(false);
   const [testingStorage, setTestingStorage] = useState(false);
@@ -77,6 +79,7 @@ export default function AdminSettingsPage() {
         setS3PublicCdnUrl(d.s3PublicCdnUrl || '');
         setStreamWatermarkText(d.streamWatermarkText || '');
         setMaxUploadGb(String(Math.max(1, Math.round((d.maxUploadSizeBytes || 5368709120) / 1073741824))));
+        setWithdrawalCommissionPercent(String(d.withdrawalCommissionPercent ?? 10));
         setSonicpesaApiKey('');
         setSonicpesaApiSecret('');
         setSonicpesaWebhookSecret('');
@@ -116,6 +119,7 @@ export default function AdminSettingsPage() {
           s3PublicCdnUrl,
           streamWatermarkText,
           maxUploadSizeBytes: Math.max(1, Number(maxUploadGb || '5')) * 1024 * 1024 * 1024,
+          withdrawalCommissionPercent: Math.min(50, Math.max(0, Number(withdrawalCommissionPercent || '10'))),
         }),
       });
       setStatusMsg({ type: 'ok', text: 'Settings encrypted and saved. Active immediately.' });
@@ -432,6 +436,23 @@ export default function AdminSettingsPage() {
                 className="mt-1 h-9 w-full rounded-md border border-gray-300 px-3 text-sm"
               />
             </div>
+          </div>
+
+          <div className="pt-2 border-t border-gray-100">
+            <label className="block text-xs font-medium text-gray-700">
+              Creator Withdrawal Commission Fee (%)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              value={withdrawalCommissionPercent}
+              onChange={(e) => setWithdrawalCommissionPercent(e.target.value)}
+              className="mt-1 h-9 w-40 rounded-md border border-gray-300 px-3 text-sm"
+            />
+            <p className="mt-1 text-[11px] text-gray-500">
+              Percentage deducted when a creator requests cash-out (0% – 50%).
+            </p>
           </div>
         </section>
 

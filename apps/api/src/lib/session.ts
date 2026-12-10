@@ -4,6 +4,7 @@ import { generateRandomToken, sha256Hex } from './security.js';
 
 export const ANON_COOKIE_NAME = 'ppv_anon_sid';
 export const ADMIN_COOKIE_NAME = 'ppv_admin_sid';
+export const CREATOR_COOKIE_NAME = 'ppv_creator_sid';
 
 export function isCookieSecure(): boolean {
   return process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production';
@@ -105,6 +106,44 @@ export async function requireAdmin(
     email: session.admin.email,
     name: session.admin.name,
     role: session.admin.role,
+    sessionId: session.id,
+  };
+}
+
+export interface AuthenticatedCreator {
+  id: string;
+  email: string;
+  name: string;
+  phone: string | null;
+  sessionId: string;
+}
+
+export async function requireCreator(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  prisma: PrismaClient
+): Promise<AuthenticatedCreator | null> {
+  const token = req.cookies[CREATOR_COOKIE_NAME];
+  if (!token || token.length < 32) {
+    reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Creator authentication required' } });
+    return null;
+  }
+
+  const session = await prisma.creatorSession.findUnique({
+    where: { tokenHash: sha256Hex(token) },
+    include: { creator: true },
+  });
+
+  if (!session || session.expiresAt < new Date() || !session.creator.isActive) {
+    reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Invalid or expired creator session' } });
+    return null;
+  }
+
+  return {
+    id: session.creator.id,
+    email: session.creator.email,
+    name: session.creator.name,
+    phone: session.creator.phone,
     sessionId: session.id,
   };
 }

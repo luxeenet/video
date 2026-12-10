@@ -16,6 +16,8 @@ import {
   ShieldAlert,
   LogOut,
   Loader2,
+  Layers,
+  Wallet,
 } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
@@ -28,6 +30,8 @@ interface AdminUser {
 
 const NAV_ITEMS = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/platforms', label: 'Creator Platforms', icon: Layers },
+  { href: '/admin/withdrawals', label: 'Withdrawals', icon: Wallet },
   { href: '/admin/videos', label: 'Videos', icon: Film },
   { href: '/admin/videos/upload', label: 'Upload Video', icon: Upload },
   { href: '/admin/categories', label: 'Categories', icon: FolderTree },

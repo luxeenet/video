@@ -987,5 +987,77 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
       pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     };
   });
+
+  // --- SuperAdmin: Creator Platforms & Withdrawal Requests ---
+  app.get('/api/v1/admin/platforms', async (req, reply) => {
+    const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN']);
+    if (!admin) return;
+
+    const platforms = await prisma.platform.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        owner: { select: { id: true, name: true, email: true, phone: true } },
+        _count: { select: { videos: true } },
+      },
+    });
+    return { data: platforms };
+  });
+
+  app.patch('/api/v1/admin/platforms/:id', async (req, reply) => {
+    const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN']);
+    if (!admin) return;
+    const { id } = req.params as { id: string };
+    const { isActive } = z.object({ isActive: z.boolean() }).parse(req.body);
+    const updated = await prisma.platform.update({ where: { id }, data: { isActive } });
+    await logAudit(admin.id, 'PLATFORM_STATUS_UPDATE', 'Platform', id, { isActive }, req.ip);
+    return { data: updated };
+  });
+
+  app.get('/api/v1/admin/withdrawals', async (req, reply) => {
+    const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN']);
+    if (!admin) return;
+
+    const items = await prisma.withdrawalRequest.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        platform: { select: { id: true, name: true, slug: true } },
+        creator: { select: { id: true, name: true, email: true } },
+      },
+    });
+    return { data: items };
+  });
+
+  app.post('/api/v1/admin/withdrawals/:id/process', async (req, reply) => {
+    const admin = await requireAdmin(req, reply, prisma, ['SUPER_ADMIN', 'ADMIN']);
+    if (!admin) return;
+    const { id } = req.params as { id: string };
+    const body = z
+      .object({
+        action: z.enum(['APPROVE', 'MARK_PAID', 'REJECT']),
+        adminNote: z.string().max(300).optional(),
+        providerRef: z.string().max(120).optional(),
+      })
+      .parse(req.body);
+
+    const existing = await prisma.withdrawalRequest.findUnique({ where: { id } });
+    if (!existing) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Withdrawal not found' } });
+
+    const nextStatus =
+      body.action === 'APPROVE' ? 'APPROVED' : body.action === 'MARK_PAID' ? 'PAID' : 'REJECTED';
+
+    const updated = await prisma.withdrawalRequest.update({
+      where: { id },
+      data: {
+        status: nextStatus,
+        adminNote: body.adminNote ?? existing.adminNote,
+        providerRef: body.providerRef ?? existing.providerRef,
+        processedAt: nextStatus === 'PAID' || nextStatus === 'REJECTED' ? new Date() : existing.processedAt,
+      },
+    });
+
+    await logAudit(admin.id, `WITHDRAWAL_${nextStatus}`, 'WithdrawalRequest', id, body, req.ip);
+    return { data: updated };
+  });
 }
 

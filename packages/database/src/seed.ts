@@ -57,6 +57,7 @@ async function main() {
     { key: 'brandName', value: process.env.NEXT_PUBLIC_BRAND_NAME || 'KinoStream' },
     { key: 'brandTagline', value: process.env.NEXT_PUBLIC_BRAND_TAGLINE || 'Independent Cinema & Documentaries on Demand' },
     { key: 'supportEmail', value: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@kinostream.example' },
+    { key: 'withdrawalCommissionPercent', value: '10' },
   ];
 
   for (const setting of defaultSettings) {

@@ -11,6 +11,7 @@ import { ZodError } from 'zod';
 import type { VideoJobQueue } from './lib/queue.js';
 import { RuntimeConfigService } from './lib/runtimeConfig.js';
 import { registerAdminRoutes } from './routes/admin.js';
+import { registerCreatorRoutes } from './routes/creator.js';
 import { registerPaymentRoutes } from './routes/payments.js';
 import { registerPublicRoutes } from './routes/public.js';
 import { registerStreamingRoutes } from './routes/streaming.js';
@@ -121,6 +122,12 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
   });
 
   await registerAdminRoutes(app, {
+    prisma: opts.prisma,
+    runtimeConfig,
+    queue: opts.queue,
+  });
+
+  await registerCreatorRoutes(app, {
     prisma: opts.prisma,
     runtimeConfig,
     queue: opts.queue,

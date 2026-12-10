@@ -138,6 +138,39 @@ export const updateSettingsSchema = z.object({
   // Video Processing
   streamWatermarkText: z.string().trim().max(80).optional(),
   maxUploadSizeBytes: z.coerce.number().int().min(1048576).max(21474836480).optional(),
+
+  // Marketplace Commission (%)
+  withdrawalCommissionPercent: z.coerce.number().int().min(0).max(50).optional(),
+});
+
+export const creatorRegisterSchema = z.object({
+  email: z.string().trim().email(),
+  name: z.string().trim().min(2).max(100),
+  phone: z.string().trim().max(20).optional(),
+  password: z.string().min(8).max(128),
+});
+
+export const creatorLoginSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(8).max(128),
+});
+
+export const PLATFORM_TEMPLATES = ['cinema-dark', 'minimal-grid', 'spotlight-pro'] as const;
+
+export const createPlatformSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  slug: z.string().trim().min(2).max(60).optional(),
+  description: z.string().trim().max(400).optional(),
+  templateId: z.enum(PLATFORM_TEMPLATES).default('cinema-dark'),
+});
+
+export const updatePlatformSchema = createPlatformSchema.partial();
+
+export const createWithdrawalSchema = z.object({
+  grossAmountTzs: z.number().int().min(1000).max(100_000_000),
+  method: z.enum(['M-Pesa', 'Tigo Pesa', 'Airtel Money', 'Halopesa', 'CRDB Bank', 'NMB Bank']),
+  accountNumber: z.string().trim().min(5).max(40),
+  accountName: z.string().trim().min(2).max(100),
 });
 
 export const createAdminUserSchema = z.object({
