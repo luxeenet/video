@@ -8,9 +8,10 @@ function hashPassword(password: string): string {
 }
 
 async function main() {
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@kinostream.local';
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@kinostream.local').trim().toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMe123!Admin';
   const adminName = process.env.SEED_ADMIN_NAME || 'Platform Administrator';
+  const resetPassword = process.env.SEED_RESET_ADMIN_PASSWORD === 'true';
 
   const existingAdmin = await prisma.admin.findUnique({ where: { email: adminEmail } });
   if (!existingAdmin) {
@@ -24,6 +25,15 @@ async function main() {
       },
     });
     console.log(`Seeded SUPER_ADMIN: ${adminEmail}`);
+  } else if (resetPassword) {
+    await prisma.admin.update({
+      where: { email: adminEmail },
+      data: {
+        passwordHash: hashPassword(adminPassword),
+        isActive: true,
+      },
+    });
+    console.log(`Updated password for SUPER_ADMIN: ${adminEmail}`);
   } else {
     console.log(`Admin already exists: ${adminEmail}`);
   }
