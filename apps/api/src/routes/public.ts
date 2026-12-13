@@ -222,11 +222,12 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
     }
 
     const scopePlatformId = target.platformId ?? null;
+    const limit = 8;
 
     const manualRelations = await prisma.videoRelation.findMany({
       where: { sourceVideoId: id, relatedVideo: { status: 'PUBLISHED', platformId: scopePlatformId } },
       orderBy: { sortOrder: 'asc' },
-      take: 6,
+      take: limit,
       include: {
         relatedVideo: {
           include: { category: { select: { id: true, name: true, slug: true } } },
@@ -237,19 +238,46 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
     const selected = manualRelations.map((r) => r.relatedVideo);
     const excludeIds = new Set([id, ...selected.map((v) => v.id)]);
 
-    if (selected.length < 6) {
-      const fallback = await prisma.video.findMany({
+    if (selected.length < limit) {
+      const candidates = await prisma.video.findMany({
         where: {
           status: 'PUBLISHED',
           platformId: scopePlatformId,
           id: { notIn: Array.from(excludeIds) },
-          ...(target.categoryId ? { categoryId: target.categoryId } : {}),
         },
-        orderBy: [{ viewCount: 'desc' }, { publishedAt: 'desc' }],
-        take: 6 - selected.length,
+        orderBy: [{ isFeatured: 'desc' }, { publishedAt: 'desc' }],
+        take: 40,
         include: { category: { select: { id: true, name: true, slug: true } } },
       });
-      selected.push(...fallback);
+
+      const targetTags = new Set(target.tags.map((t) => t.toLowerCase()));
+      const fourteenDaysAgo = Date.now() - 14 * 24 * 60 * 60 * 1000;
+
+      const scored = candidates
+        .map((v) => {
+          let score = 0;
+          // Prioritize paid videos so high-view free videos never cannibalize revenue
+          if (v.accessType === 'PAID') score += 100;
+          if (v.isFeatured) score += 40;
+          if (target.categoryId && v.categoryId === target.categoryId) score += 35;
+
+          let tagMatches = 0;
+          for (const t of v.tags) {
+            if (targetTags.has(t.toLowerCase())) tagMatches++;
+          }
+          score += Math.min(30, tagMatches * 15);
+
+          if (v.publishedAt && v.publishedAt.getTime() >= fourteenDaysAgo) {
+            score += 10;
+          }
+          score += Math.min(20, Math.log10(v.viewCount + 1) * 6);
+          return { video: v, score };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, limit - selected.length)
+        .map((entry) => entry.video);
+
+      selected.push(...scored);
     }
 
     const storage = await runtimeConfig.getStorageProvider();

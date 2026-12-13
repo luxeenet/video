@@ -128,7 +128,7 @@ export default async function RootSlugPage({
 
         {relatedRes.data.length > 0 && (
           <section>
-            <h2 className="mb-3 text-sm font-semibold text-zinc-200">You may also like</h2>
+            <h2 className="mb-3 text-sm font-semibold text-zinc-200">More to Watch</h2>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {relatedRes.data.map((item) => (
                 <VideoCard key={item.id} video={item} />
