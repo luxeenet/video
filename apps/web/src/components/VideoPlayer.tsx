@@ -14,15 +14,18 @@ import {
   Settings,
 } from 'lucide-react';
 import { formatDuration } from '@ppv/shared';
+import { getPlayerTheme } from '@/lib/templates';
 
 interface VideoPlayerProps {
   videoId: string;
   manifestUrl: string;
   posterUrl?: string | null;
+  templateId?: string | null;
   onViewRecorded?: () => void;
 }
 
-export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }: VideoPlayerProps) {
+export function VideoPlayer({ videoId, manifestUrl, posterUrl, templateId, onViewRecorded }: VideoPlayerProps) {
+  const theme = getPlayerTheme(templateId);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -250,7 +253,7 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
           aria-label="Play video"
           className="absolute inset-0 flex items-center justify-center bg-black/20 transition-colors hover:bg-black/30"
         >
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-xl backdrop-blur-sm transition-transform hover:scale-105">
+          <span className={`flex h-14 w-14 items-center justify-center rounded-full shadow-xl backdrop-blur-sm transition-transform hover:scale-105 ${theme.playBtnClass}`}>
             <Play className="h-6 w-6 fill-current ml-0.5" />
           </span>
         </button>
@@ -271,7 +274,7 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
           value={currentTime}
           onChange={handleSeek}
           aria-label="Seek video"
-          className="mb-2 h-1 w-full cursor-pointer accent-blue-500"
+          className={`mb-2 h-1 w-full cursor-pointer ${theme.rangeAccentClass}`}
         />
 
         <div className="flex items-center justify-between gap-3 text-white">
@@ -326,7 +329,7 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
                   type="button"
                   onClick={() => changeQuality(-1)}
                   className={`block w-full rounded px-2 py-1 text-left ${
-                    currentLevel === -1 ? 'bg-blue-600 text-white' : 'hover:bg-gray-800'
+                    currentLevel === -1 ? theme.activeSettingClass : 'hover:bg-gray-800'
                   }`}
                 >
                   Auto
@@ -337,7 +340,7 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
                     type="button"
                     onClick={() => changeQuality(lvl.index)}
                     className={`block w-full rounded px-2 py-1 text-left ${
-                      currentLevel === lvl.index ? 'bg-blue-600 text-white' : 'hover:bg-gray-800'
+                      currentLevel === lvl.index ? theme.activeSettingClass : 'hover:bg-gray-800'
                     }`}
                   >
                     {lvl.height}p
@@ -351,7 +354,7 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, onViewRecorded }:
                       type="button"
                       onClick={() => changeSpeed(rate)}
                       className={`rounded py-1 text-center ${
-                        playbackRate === rate ? 'bg-blue-600 text-white' : 'hover:bg-gray-800'
+                        playbackRate === rate ? theme.activeSettingClass : 'hover:bg-gray-800'
                       }`}
                     >
                       {rate}x

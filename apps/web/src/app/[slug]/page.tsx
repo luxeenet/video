@@ -5,6 +5,7 @@ import type { VideoDetailDTO, VideoSummaryDTO } from '@ppv/shared';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
 import { PlatformStorefront } from '@/components/PlatformStorefront';
+import { PlatformWatchShell } from '@/components/PlatformWatchShell';
 import { VideoCard } from '@/components/VideoCard';
 import { apiFetch, BRAND_NAME } from '@/lib/api';
 import { WatchClient } from '../watch/[slug]/WatchClient';
@@ -119,6 +120,16 @@ export default async function RootSlugPage({
   const relatedRes = await apiFetch<{ data: VideoSummaryDTO[] }>(`/api/v1/videos/${video.id}/related`, {
     isServer: true,
   }).catch(() => ({ data: [] }));
+
+  if (video.platform) {
+    return (
+      <PlatformWatchShell
+        platform={video.platform}
+        video={video}
+        relatedVideos={relatedRes.data}
+      />
+    );
+  }
 
   return (
     <>

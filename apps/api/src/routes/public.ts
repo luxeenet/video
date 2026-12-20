@@ -138,12 +138,12 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
       ...(accessType ? { accessType } : {}),
       ...(q
         ? {
-            OR: [
-              { title: { contains: q, mode: 'insensitive' as const } },
-              { description: { contains: q, mode: 'insensitive' as const } },
-              { tags: { has: q.toLowerCase() } },
-            ],
-          }
+          OR: [
+            { title: { contains: q, mode: 'insensitive' as const } },
+            { description: { contains: q, mode: 'insensitive' as const } },
+            { tags: { has: q.toLowerCase() } },
+          ],
+        }
         : {}),
     };
 
@@ -177,10 +177,11 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
       include: {
         category: { select: { id: true, name: true, slug: true } },
         variants: { select: { resolution: true }, orderBy: { height: 'asc' } },
+        platform: { select: { id: true, name: true, slug: true, description: true, templateId: true, isActive: true } },
       },
     });
 
-    if (!video) {
+    if (!video || (video.platform && !video.platform.isActive)) {
       return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Video not found' } });
     }
 
@@ -206,6 +207,15 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
         ...mapVideoToSummaryDTO(video, storage),
         hasAccess,
         availableResolutions: video.variants.map((v) => v.resolution),
+        platform: video.platform
+          ? {
+              id: video.platform.id,
+              name: video.platform.name,
+              slug: video.platform.slug,
+              description: video.platform.description,
+              templateId: video.platform.templateId,
+            }
+          : null,
       },
     };
   });
@@ -372,11 +382,11 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
       ...(category ? { category: { slug: category } } : {}),
       ...(q
         ? {
-            OR: [
-              { title: { contains: q, mode: 'insensitive' as const } },
-              { description: { contains: q, mode: 'insensitive' as const } },
-            ],
-          }
+          OR: [
+            { title: { contains: q, mode: 'insensitive' as const } },
+            { description: { contains: q, mode: 'insensitive' as const } },
+          ],
+        }
         : {}),
     };
 

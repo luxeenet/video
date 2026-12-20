@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import type { VideoDetailDTO, VideoSummaryDTO } from '@ppv/shared';
 import { Footer } from '@/components/Footer';
 import { Navbar } from '@/components/Navbar';
+import { PlatformWatchShell } from '@/components/PlatformWatchShell';
 import { VideoCard } from '@/components/VideoCard';
 import { apiFetch, BRAND_NAME } from '@/lib/api';
 import { WatchClient } from './WatchClient';
@@ -70,6 +71,18 @@ export default async function WatchPage({ params }: { params: Promise<{ slug: st
   const relatedRes = await apiFetch<{ data: VideoSummaryDTO[] }>(`/api/v1/videos/${video.id}/related`, {
     isServer: true,
   }).catch(() => ({ data: [] }));
+
+  if (video.platform) {
+    return (
+      <>
+        <PlatformWatchShell
+          platform={video.platform}
+          video={video}
+          relatedVideos={relatedRes.data}
+        />
+      </>
+    );
+  }
 
   const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
   const jsonLd = {

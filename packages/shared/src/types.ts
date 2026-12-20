@@ -74,8 +74,17 @@ export interface VideoSummaryDTO {
   createdAt: string;
 }
 
+export interface PlatformSummaryDTO {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  templateId: string;
+}
+
 export interface VideoDetailDTO extends VideoSummaryDTO {
   hasAccess: boolean;
   availableResolutions: string[];
+  platform?: PlatformSummaryDTO | null;
 }
 

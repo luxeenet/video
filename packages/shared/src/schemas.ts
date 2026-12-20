@@ -156,7 +156,16 @@ export const creatorLoginSchema = z.object({
   password: z.string().min(8).max(128),
 });
 
-export const PLATFORM_TEMPLATES = ['cinema-dark', 'minimal-grid', 'spotlight-pro', 'vertical-feed'] as const;
+export const PLATFORM_TEMPLATES = [
+  'cinema-dark',
+  'minimal-grid',
+  'spotlight-pro',
+  'vertical-feed',
+  'creator-vault',
+  'retro-tv',
+] as const;
+
+export type PlatformTemplateId = (typeof PLATFORM_TEMPLATES)[number];
 
 export const createPlatformSchema = z.object({
   name: z.string().trim().min(2).max(80),

@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Upload, Wallet, ExternalLink, Star, Trash2, Plus, Loader2 } from 'lucide-react';
-import { formatTzs, type VideoSummaryDTO } from '@ppv/shared';
+import { formatTzs, type PlatformTemplateId, type VideoSummaryDTO } from '@ppv/shared';
 import { CreatorShell } from '../../CreatorShell';
 import { apiFetch } from '@/lib/api';
+import { TEMPLATE_CATALOG } from '@/lib/templates';
 
 interface PlatformDetail {
   platform: {
@@ -14,7 +15,7 @@ interface PlatformDetail {
     name: string;
     slug: string;
     description: string | null;
-    templateId: 'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed';
+    templateId: PlatformTemplateId;
   };
   metrics: {
     totalVideos: number;
@@ -42,7 +43,7 @@ export default function CreatorPlatformAdminPage() {
   const [videos, setVideos] = useState<CreatorVideo[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [newCatName, setNewCatName] = useState('');
-  const [templateId, setTemplateId] = useState<'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed'>('cinema-dark');
+  const [templateId, setTemplateId] = useState<PlatformTemplateId>('cinema-dark');
   const [savingTpl, setSavingTpl] = useState(false);
 
   const loadAll = () => {
@@ -96,7 +97,7 @@ export default function CreatorPlatformAdminPage() {
     loadAll();
   };
 
-  const handleSaveTemplate = async (nextTpl: 'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed') => {
+  const handleSaveTemplate = async (nextTpl: PlatformTemplateId) => {
     setTemplateId(nextTpl);
     setSavingTpl(true);
     await apiFetch(`/api/v1/creator/platforms/${id}`, {
@@ -281,19 +282,23 @@ export default function CreatorPlatformAdminPage() {
             <h2 className="text-sm font-semibold text-white">Storefront Template</h2>
             {savingTpl && <span className="text-[11px] text-blue-400">Saving...</span>}
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(['cinema-dark', 'minimal-grid', 'spotlight-pro', 'vertical-feed'] as const).map((tpl) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {TEMPLATE_CATALOG.map((tpl) => (
               <button
-                key={tpl}
+                key={tpl.id}
                 type="button"
-                onClick={() => handleSaveTemplate(tpl)}
-                className={`rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${
-                  templateId === tpl
+                onClick={() => handleSaveTemplate(tpl.id)}
+                className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                  templateId === tpl.id
                     ? 'border-blue-500 bg-blue-500/15 text-blue-300'
                     : 'border-white/10 bg-[#181c24] text-zinc-400 hover:text-white'
                 }`}
               >
-                {tpl}
+                <div className="flex items-center gap-1.5 text-xs font-semibold">
+                  <span className={`h-2 w-2 rounded-full ${tpl.accentDot}`} />
+                  {tpl.name}
+                </div>
+                <p className="mt-0.5 text-[10px] opacity-70 truncate">{tpl.badge}</p>
               </button>
             ))}
           </div>

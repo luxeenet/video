@@ -3,42 +3,17 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Rocket, Loader2, Check } from 'lucide-react';
+import type { PlatformTemplateId } from '@ppv/shared';
 import { CreatorShell } from '../../CreatorShell';
 import { apiFetch } from '@/lib/api';
-
-const TEMPLATES = [
-  {
-    id: 'cinema-dark' as const,
-    name: 'Cinema Dark',
-    description: 'Sleek dark mobile-first portrait feed with category tabs and instant watch cards.',
-    previewBg: 'bg-gradient-to-br from-[#0b0d10] to-[#1d2433]',
-  },
-  {
-    id: 'minimal-grid' as const,
-    name: 'Minimal Clean',
-    description: 'Crisp light editorial storefront with high-contrast typography and clean cards.',
-    previewBg: 'bg-gradient-to-br from-white to-gray-200 text-gray-900',
-  },
-  {
-    id: 'spotlight-pro' as const,
-    name: 'Spotlight Pro',
-    description: 'Bold dark studio showcase highlighting your top featured release at the top.',
-    previewBg: 'bg-gradient-to-br from-blue-950 to-[#0b0d10]',
-  },
-  {
-    id: 'vertical-feed' as const,
-    name: 'Vertical Feed (Reels)',
-    description: 'Full-screen vertical swipe feed with centered play, action rail & frosted CTA.',
-    previewBg: 'bg-gradient-to-br from-purple-700/80 via-[#151722] to-[#0b0d10]',
-  },
-];
+import { TEMPLATE_CATALOG } from '@/lib/templates';
 
 export default function NewCreatorPlatformPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
-  const [templateId, setTemplateId] = useState<'cinema-dark' | 'minimal-grid' | 'spotlight-pro' | 'vertical-feed'>('cinema-dark');
+  const [templateId, setTemplateId] = useState<PlatformTemplateId>('cinema-dark');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -118,8 +93,8 @@ export default function NewCreatorPlatformPage() {
           <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wide">
             Choose Storefront Template
           </label>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {TEMPLATES.map((tpl) => {
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {TEMPLATE_CATALOG.map((tpl) => {
               const selected = templateId === tpl.id;
               return (
                 <button
@@ -132,7 +107,13 @@ export default function NewCreatorPlatformPage() {
                       : 'border-white/10 bg-[#12151b] hover:border-white/25'
                   }`}
                 >
-                  <div className={`h-20 w-full rounded-lg border border-white/10 p-2.5 ${tpl.previewBg} flex items-end`}>
+                  <div className={`h-24 w-full rounded-xl border border-white/10 p-2.5 ${tpl.previewBg} flex flex-col justify-between`}>
+                    <div className="flex items-center justify-between">
+                      <span className={`h-2 w-2 rounded-full ${tpl.accentDot}`} />
+                      <span className="rounded bg-black/30 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                        {tpl.badge}
+                      </span>
+                    </div>
                     <div className="flex gap-1.5 w-full">
                       <span className="h-4 w-1/3 rounded bg-current opacity-20" />
                       <span className="h-4 w-1/3 rounded bg-current opacity-20" />
@@ -143,6 +124,7 @@ export default function NewCreatorPlatformPage() {
                     <span className="text-sm font-semibold text-white">{tpl.name}</span>
                     {selected && <Check className="h-4 w-4 text-blue-400" />}
                   </div>
+                  <p className="mt-0.5 text-[11px] font-medium text-blue-400">{tpl.tagline}</p>
                   <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{tpl.description}</p>
                 </button>
               );
