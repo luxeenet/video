@@ -111,7 +111,15 @@ export async function registerPaymentRoutes(app: FastifyInstance, deps: PaymentR
     const purchase = await prisma.purchase.findUnique({
       where: { reference },
       include: {
-        video: { select: { id: true, title: true, slug: true, staticThumbnailKey: true } },
+        video: {
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            staticThumbnailKey: true,
+            platform: { select: { id: true, name: true, slug: true, templateId: true } },
+          },
+        },
         entitlement: { select: { id: true, status: true } },
       },
     });
@@ -133,6 +141,7 @@ export async function registerPaymentRoutes(app: FastifyInstance, deps: PaymentR
         hasActiveEntitlement: purchase.entitlement?.status === 'ACTIVE',
         paidAt: purchase.paidAt ? purchase.paidAt.toISOString() : null,
         createdAt: purchase.createdAt.toISOString(),
+        platform: purchase.video.platform ?? null,
       },
     };
   });

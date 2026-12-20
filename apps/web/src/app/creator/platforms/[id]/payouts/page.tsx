@@ -58,6 +58,8 @@ export default function CreatorPayoutsPage() {
   const comm = wallet?.commissionPercent ?? 10;
   const estFee = Math.round((parsedAmount * comm) / 100);
   const estNet = Math.max(0, parsedAmount - estFee);
+  const available = wallet?.availableBalanceTzs ?? 0;
+  const exceedsBalance = parsedAmount > available;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,16 +116,33 @@ export default function CreatorPayoutsPage() {
           </h2>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-300">Amount (TZS)</label>
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-medium text-zinc-300">Amount (TZS)</label>
+              {available >= 1000 && (
+                <button
+                  type="button"
+                  onClick={() => setGrossAmountTzs(String(available))}
+                  className="text-[11px] font-semibold text-emerald-400 hover:underline"
+                >
+                  Withdraw Max ({formatTzs(available)})
+                </button>
+              )}
+            </div>
             <input
               type="number"
               min={1000}
+              max={available > 0 ? available : undefined}
               required
               value={grossAmountTzs}
               onChange={(e) => setGrossAmountTzs(e.target.value)}
               placeholder="Min 1,000 TZS"
               className="mt-1.5 h-10 w-full rounded-lg border border-white/10 bg-[#181c24] px-3 text-sm text-white"
             />
+            {exceedsBalance && (
+              <p className="mt-1 text-[11px] text-red-400">
+                Amount exceeds available balance ({formatTzs(available)}).
+              </p>
+            )}
           </div>
 
           <div>
@@ -191,7 +210,7 @@ export default function CreatorPayoutsPage() {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || exceedsBalance || parsedAmount < 1000}
             className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -209,6 +228,8 @@ export default function CreatorPayoutsPage() {
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Destination</th>
+                  <th className="px-4 py-3">Gross</th>
+                  <th className="px-4 py-3">Fee</th>
                   <th className="px-4 py-3">Net Payout</th>
                   <th className="px-4 py-3">Status</th>
                 </tr>
@@ -216,23 +237,44 @@ export default function CreatorPayoutsPage() {
               <tbody className="divide-y divide-white/[0.06]">
                 {withdrawals.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-zinc-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
                       No cash-out requests yet.
                     </td>
                   </tr>
                 ) : (
-                  withdrawals.map((w) => (
-                    <tr key={w.id}>
-                      <td className="px-4 py-3 text-zinc-400">{new Date(w.createdAt).toLocaleDateString()}</td>
-                      <td className="px-4 py-3 text-zinc-200">
-                        {w.method} • {w.accountNumber}
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-white">{formatTzs(w.netAmountTzs)}</td>
-                      <td className="px-4 py-3">
-                        <span className="rounded bg-white/[0.08] px-2 py-0.5 text-[11px]">{w.status}</span>
-                      </td>
-                    </tr>
-                  ))
+                  withdrawals.map((w) => {
+                    const statusStyle =
+                      w.status === 'PAID'
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : w.status === 'APPROVED'
+                          ? 'bg-blue-500/15 text-blue-300'
+                          : w.status === 'REJECTED'
+                            ? 'bg-red-500/15 text-red-300'
+                            : 'bg-amber-500/15 text-amber-300';
+                    return (
+                      <tr key={w.id}>
+                        <td className="px-4 py-3 text-zinc-400 whitespace-nowrap">
+                          {new Date(w.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-zinc-200">
+                          <div>{w.method}</div>
+                          <div className="text-[11px] text-zinc-500">{w.accountNumber}</div>
+                        </td>
+                        <td className="px-4 py-3 text-zinc-300 whitespace-nowrap">{formatTzs(w.grossAmountTzs)}</td>
+                        <td className="px-4 py-3 text-zinc-400 whitespace-nowrap">
+                          -{formatTzs(w.feeTzs)} ({w.commissionPercent}%)
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-white whitespace-nowrap">
+                          {formatTzs(w.netAmountTzs)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${statusStyle}`}>
+                            {w.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

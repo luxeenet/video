@@ -73,7 +73,8 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
 
   async function computePlatformWallet(platformId: string) {
     const dbSettings = await runtimeConfig.getAllDecrypted();
-    const commissionPercent = Math.min(50, Math.max(0, Number(dbSettings.get('withdrawalCommissionPercent') || '10')));
+    const rawCommission = Number(dbSettings.get('withdrawalCommissionPercent') ?? '10');
+    const commissionPercent = Number.isFinite(rawCommission) ? Math.min(50, Math.max(0, rawCommission)) : 10;
 
     const [paidAgg, withdrawnAgg] = await Promise.all([
       prisma.purchase.aggregate({
@@ -758,36 +759,62 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
     if (!platform) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Platform not found' } });
 
     const body = createWithdrawalSchema.parse(req.body);
-    const wallet = await computePlatformWallet(platformId);
+    const dbSettings = await runtimeConfig.getAllDecrypted();
+    const rawCommission = Number(dbSettings.get('withdrawalCommissionPercent') ?? '10');
+    const commissionPercent = Number.isFinite(rawCommission)
+      ? Math.min(50, Math.max(0, rawCommission))
+      : 10;
 
-    if (body.grossAmountTzs > wallet.availableBalanceTzs) {
+    const result = await prisma.$transaction(async (tx) => {
+      const [paidAgg, withdrawnAgg] = await Promise.all([
+        tx.purchase.aggregate({
+          where: { status: 'PAID', video: { platformId } },
+          _sum: { amountTzs: true },
+        }),
+        tx.withdrawalRequest.aggregate({
+          where: { platformId, status: { in: ['PENDING', 'APPROVED', 'PAID'] } },
+          _sum: { grossAmountTzs: true },
+        }),
+      ]);
+
+      const grossRevenueTzs = paidAgg._sum.amountTzs ?? 0;
+      const lockedOrWithdrawnTzs = withdrawnAgg._sum.grossAmountTzs ?? 0;
+      const availableBalanceTzs = Math.max(0, grossRevenueTzs - lockedOrWithdrawnTzs);
+
+      if (body.grossAmountTzs > availableBalanceTzs) {
+        return { error: availableBalanceTzs } as const;
+      }
+
+      const feeTzs = Math.round((body.grossAmountTzs * commissionPercent) / 100);
+      const netAmountTzs = Math.max(0, body.grossAmountTzs - feeTzs);
+
+      const created = await tx.withdrawalRequest.create({
+        data: {
+          platformId,
+          creatorId: creator.id,
+          grossAmountTzs: body.grossAmountTzs,
+          commissionPercent,
+          feeTzs,
+          netAmountTzs,
+          method: body.method,
+          accountNumber: body.accountNumber,
+          accountName: body.accountName,
+          status: 'PENDING',
+        },
+      });
+      return { data: created } as const;
+    });
+
+    if ('error' in result) {
       return reply.code(400).send({
         error: {
           code: 'INSUFFICIENT_BALANCE',
-          message: `Insufficient available balance (${wallet.availableBalanceTzs} TZS).`,
+          message: `Insufficient available balance (${result.error} TZS).`,
         },
       });
     }
 
-    const feeTzs = Math.round((body.grossAmountTzs * wallet.commissionPercent) / 100);
-    const netAmountTzs = Math.max(0, body.grossAmountTzs - feeTzs);
-
-    const request = await prisma.withdrawalRequest.create({
-      data: {
-        platformId,
-        creatorId: creator.id,
-        grossAmountTzs: body.grossAmountTzs,
-        commissionPercent: wallet.commissionPercent,
-        feeTzs,
-        netAmountTzs,
-        method: body.method,
-        accountNumber: body.accountNumber,
-        accountName: body.accountName,
-        status: 'PENDING',
-      },
-    });
-
-    return reply.code(201).send({ data: request });
+    return reply.code(201).send({ data: result.data });
   });
 }
 

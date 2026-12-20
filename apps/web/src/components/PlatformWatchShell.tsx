@@ -461,6 +461,7 @@ export function PlatformWatchShell({ platform, video, relatedVideos }: PlatformW
           videoId={video.id}
           videoTitle={video.title}
           priceTzs={video.priceTzs}
+          templateId={tpl}
           onClose={() => setShowPurchase(false)}
         />
       )}

@@ -10,10 +10,32 @@ interface PurchaseModalProps {
   videoId: string;
   videoTitle: string;
   priceTzs: number;
+  templateId?: string | null;
   onClose: () => void;
 }
 
-export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: PurchaseModalProps) {
+function getModalCtaClass(templateId?: string | null): string {
+  switch (templateId) {
+    case 'cinema-dark':
+      return 'bg-amber-500 text-black hover:bg-amber-400 font-semibold';
+    case 'minimal-grid':
+      return 'bg-stone-900 text-white hover:bg-stone-800';
+    case 'spotlight-pro':
+      return 'bg-cyan-400 text-slate-950 hover:bg-cyan-300 font-semibold';
+    case 'vertical-feed':
+      return 'bg-purple-600 text-white hover:bg-purple-500';
+    case 'creator-vault':
+      return 'bg-emerald-400 text-slate-950 hover:bg-emerald-300 font-semibold';
+    case 'retro-tv':
+      return 'bg-rose-500 text-white hover:bg-rose-400';
+    default:
+      return 'bg-blue-600 text-white hover:bg-blue-500';
+  }
+}
+
+export function PurchaseModal({ videoId, videoTitle, priceTzs, templateId, onClose }: PurchaseModalProps) {
+  const isLight = templateId === 'minimal-grid';
+  const ctaClass = getModalCtaClass(templateId);
   const router = useRouter();
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -60,30 +82,42 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#12151b] p-6 shadow-2xl">
+      <div
+        className={`w-full max-w-md rounded-2xl border p-6 shadow-2xl ${
+          isLight ? 'border-stone-200 bg-white text-stone-900' : 'border-white/10 bg-[#12151b] text-white'
+        }`}
+      >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-white">Unlock & Watch Video</h2>
-            <p className="mt-1 text-xs text-zinc-400 line-clamp-1">{videoTitle}</p>
+            <h2 className={`text-base font-semibold ${isLight ? 'text-stone-900' : 'text-white'}`}>
+              Unlock & Watch Video
+            </h2>
+            <p className={`mt-1 text-xs line-clamp-1 ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>
+              {videoTitle}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+            className={`rounded-full p-1 ${isLight ? 'text-stone-400 hover:bg-stone-100 hover:text-stone-900' : 'text-zinc-400 hover:bg-white/10 hover:text-white'}`}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl border border-white/10 bg-[#181c24] p-3.5 flex items-center justify-between">
-          <span className="text-xs font-medium text-zinc-400">Bei ya Video</span>
-          <span className="text-base font-bold text-white">{formatTzs(priceTzs)}</span>
+        <div
+          className={`mt-4 rounded-xl border p-3.5 flex items-center justify-between ${
+            isLight ? 'border-stone-200 bg-stone-50' : 'border-white/10 bg-[#181c24]'
+          }`}
+        >
+          <span className={`text-xs font-medium ${isLight ? 'text-stone-500' : 'text-zinc-400'}`}>Bei ya Video</span>
+          <span className={`text-base font-bold ${isLight ? 'text-stone-900' : 'text-white'}`}>{formatTzs(priceTzs)}</span>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label htmlFor="buyer-phone" className="block text-xs font-medium text-zinc-300">
+            <label htmlFor="buyer-phone" className={`block text-xs font-medium ${isLight ? 'text-stone-700' : 'text-zinc-300'}`}>
               Mobile Money Number (Tanzania)
             </label>
             <div className="relative mt-1.5">
@@ -95,16 +129,20 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="0788 123 456"
-                className="h-10 w-full rounded-lg border border-white/10 bg-[#181c24] pl-9 pr-3 text-sm text-white placeholder-zinc-500 focus:border-blue-500 focus:outline-none"
+                className={`h-10 w-full rounded-lg border pl-9 pr-3 text-sm focus:outline-none ${
+                  isLight
+                    ? 'border-stone-300 bg-white text-stone-900 placeholder-stone-400 focus:border-stone-900'
+                    : 'border-white/10 bg-[#181c24] text-white placeholder-zinc-500 focus:border-blue-500'
+                }`}
               />
             </div>
-            <p className="mt-1.5 text-[11px] text-zinc-500">
+            <p className={`mt-1.5 text-[11px] ${isLight ? 'text-stone-500' : 'text-zinc-500'}`}>
               Supports M-Pesa, Tigo Pesa, Airtel Money & Halopesa (USSD Push).
             </p>
           </div>
 
           {error && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
               {error}
             </div>
           )}
@@ -112,7 +150,7 @@ export function PurchaseModal({ videoId, videoTitle, priceTzs, onClose }: Purcha
           <button
             type="submit"
             disabled={loading}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-full bg-blue-600 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60 transition-colors"
+            className={`flex h-10 w-full items-center justify-center gap-2 rounded-full text-sm font-medium disabled:opacity-60 transition-colors ${ctaClass}`}
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
             {loading ? 'Inatuma...' : `Lipia ${formatTzs(priceTzs)}`}

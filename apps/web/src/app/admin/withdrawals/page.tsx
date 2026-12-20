@@ -41,10 +41,35 @@ export default function AdminWithdrawalsPage() {
     load();
   };
 
+  const pendingItems = items.filter((w) => w.status === 'PENDING' || w.status === 'APPROVED');
+  const paidItems = items.filter((w) => w.status === 'PAID');
+  const pendingNetTotal = pendingItems.reduce((sum, w) => sum + w.netAmountTzs, 0);
+  const paidNetTotal = paidItems.reduce((sum, w) => sum + w.netAmountTzs, 0);
+  const totalCommissionEarned = paidItems.reduce((sum, w) => sum + w.feeTzs, 0);
+
   return (
     <AdminShell>
       <h1 className="text-xl font-bold text-gray-900">Creator Withdrawal Requests</h1>
       <p className="mt-1 text-xs text-gray-500">Review creator cash-out requests, commission fees, and payouts.</p>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+          <p className="text-[11px] font-medium text-gray-500">Pending Queue</p>
+          <p className="mt-1 text-lg font-bold text-amber-600">{pendingItems.length}</p>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+          <p className="text-[11px] font-medium text-gray-500">Pending Net Payout</p>
+          <p className="mt-1 text-lg font-bold text-gray-900">{formatTzs(pendingNetTotal)}</p>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+          <p className="text-[11px] font-medium text-gray-500">Total Paid Out</p>
+          <p className="mt-1 text-lg font-bold text-emerald-700">{formatTzs(paidNetTotal)}</p>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-3.5">
+          <p className="text-[11px] font-medium text-gray-500">Commission Earned</p>
+          <p className="mt-1 text-lg font-bold text-blue-700">{formatTzs(totalCommissionEarned)}</p>
+        </div>
+      </div>
 
       <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200 bg-white">
         <table className="w-full text-left text-xs">
@@ -85,9 +110,30 @@ export default function AdminWithdrawalsPage() {
                   </td>
                   <td className="px-4 py-3 font-bold text-gray-900">{formatTzs(w.netAmountTzs)}</td>
                   <td className="px-4 py-3">
-                    <span className="rounded bg-gray-100 px-2 py-0.5 font-medium text-gray-700">{w.status}</span>
+                    <span
+                      className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                        w.status === 'PAID'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : w.status === 'APPROVED'
+                            ? 'bg-blue-50 text-blue-700'
+                            : w.status === 'REJECTED'
+                              ? 'bg-red-50 text-red-700'
+                              : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {w.status}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                    {w.status === 'PENDING' && (
+                      <button
+                        type="button"
+                        onClick={() => processWithdrawal(w.id, 'APPROVE')}
+                        className="rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-100"
+                      >
+                        Approve
+                      </button>
+                    )}
                     {(w.status === 'PENDING' || w.status === 'APPROVED') && (
                       <>
                         <button

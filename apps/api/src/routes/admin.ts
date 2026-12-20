@@ -1062,6 +1062,12 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     const existing = await prisma.withdrawalRequest.findUnique({ where: { id } });
     if (!existing) return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Withdrawal not found' } });
 
+    if (existing.status === 'PAID' || existing.status === 'REJECTED') {
+      return reply.code(400).send({
+        error: { code: 'ALREADY_FINALIZED', message: `Withdrawal is already ${existing.status}.` },
+      });
+    }
+
     const nextStatus =
       body.action === 'APPROVE' ? 'APPROVED' : body.action === 'MARK_PAID' ? 'PAID' : 'REJECTED';
 
