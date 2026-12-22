@@ -3,7 +3,7 @@ import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { sanitizeStorageKey, type StorageObjectStream, type StorageProvider } from './types.js';
+import { sanitizeStorageKey, type StorageByteRange, type StorageObjectStream, type StorageProvider } from './types.js';
 
 export class LocalStorageProvider implements StorageProvider {
   readonly driverName = 'local' as const;
@@ -45,12 +45,23 @@ export class LocalStorageProvider implements StorageProvider {
     await pipeline(createReadStream(filePath), createWriteStream(target));
   }
 
-  async getObjectStream(key: string): Promise<StorageObjectStream> {
+  async getObjectStream(key: string, range?: StorageByteRange): Promise<StorageObjectStream> {
     const target = this.resolveSafePath(key);
     const info = await stat(target);
+    if (range) {
+      const start = Math.max(0, range.start);
+      const end = Math.min(info.size - 1, range.end ?? info.size - 1);
+      return {
+        stream: createReadStream(target, { start, end }),
+        contentLength: Math.max(0, end - start + 1),
+        totalSize: info.size,
+        contentRange: `bytes ${start}-${end}/${info.size}`,
+      };
+    }
     return {
       stream: createReadStream(target),
       contentLength: info.size,
+      totalSize: info.size,
     };
   }
 

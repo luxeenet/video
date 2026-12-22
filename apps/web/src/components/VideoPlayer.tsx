@@ -65,7 +65,9 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, templateId, onVie
       }
     };
 
-    if (Hls.isSupported()) {
+    const isHlsStream = manifestUrl.includes('.m3u8');
+
+    if (isHlsStream && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
@@ -99,14 +101,25 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, templateId, onVie
       };
     }
 
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    if (!isHlsStream || video.canPlayType('application/vnd.apple.mpegurl')) {
+      setLevels([]);
       video.src = manifestUrl;
       const onLoaded = () => {
         setLoading(false);
         restorePosition();
       };
+      const onErr = () => {
+        setError('Unable to load video stream.');
+        setLoading(false);
+      };
       video.addEventListener('loadedmetadata', onLoaded);
-      return () => video.removeEventListener('loadedmetadata', onLoaded);
+      video.addEventListener('canplay', onLoaded);
+      video.addEventListener('error', onErr);
+      return () => {
+        video.removeEventListener('loadedmetadata', onLoaded);
+        video.removeEventListener('canplay', onLoaded);
+        video.removeEventListener('error', onErr);
+      };
     }
 
     setError('HLS playback is not supported in this browser.');
@@ -324,29 +337,33 @@ export function VideoPlayer({ videoId, manifestUrl, posterUrl, templateId, onVie
 
             {showSettings && (
               <div className="absolute bottom-9 right-0 w-44 rounded-md border border-gray-700 bg-gray-900 p-2 text-xs shadow-lg">
-                <p className="mb-1 px-1.5 font-semibold text-gray-400">Quality</p>
-                <button
-                  type="button"
-                  onClick={() => changeQuality(-1)}
-                  className={`block w-full rounded px-2 py-1 text-left ${
-                    currentLevel === -1 ? theme.activeSettingClass : 'hover:bg-gray-800'
-                  }`}
-                >
-                  Auto
-                </button>
-                {levels.map((lvl) => (
-                  <button
-                    key={lvl.index}
-                    type="button"
-                    onClick={() => changeQuality(lvl.index)}
-                    className={`block w-full rounded px-2 py-1 text-left ${
-                      currentLevel === lvl.index ? theme.activeSettingClass : 'hover:bg-gray-800'
-                    }`}
-                  >
-                    {lvl.height}p
-                  </button>
-                ))}
-                <p className="mt-2 mb-1 px-1.5 font-semibold text-gray-400">Speed</p>
+                {levels.length > 0 && (
+                  <>
+                    <p className="mb-1 px-1.5 font-semibold text-gray-400">Quality</p>
+                    <button
+                      type="button"
+                      onClick={() => changeQuality(-1)}
+                      className={`block w-full rounded px-2 py-1 text-left ${
+                        currentLevel === -1 ? theme.activeSettingClass : 'hover:bg-gray-800'
+                      }`}
+                    >
+                      Auto
+                    </button>
+                    {levels.map((lvl) => (
+                      <button
+                        key={lvl.index}
+                        type="button"
+                        onClick={() => changeQuality(lvl.index)}
+                        className={`block w-full rounded px-2 py-1 text-left ${
+                          currentLevel === lvl.index ? theme.activeSettingClass : 'hover:bg-gray-800'
+                        }`}
+                      >
+                        {lvl.height}p
+                      </button>
+                    ))}
+                  </>
+                )}
+                <p className={`${levels.length > 0 ? 'mt-2 ' : ''}mb-1 px-1.5 font-semibold text-gray-400`}>Speed</p>
                 <div className="grid grid-cols-4 gap-1">
                   {[0.75, 1, 1.25, 1.5].map((rate) => (
                     <button

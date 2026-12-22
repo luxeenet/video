@@ -25,8 +25,20 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
         select: { id: true, status: true, accessType: true, hlsMasterKey: true },
       });
 
-      if (!video || video.status !== 'PUBLISHED' || !video.hlsMasterKey) {
+      if (!video || video.status !== 'PUBLISHED') {
         return reply.code(404).send({ error: { code: 'NOT_AVAILABLE', message: 'Video stream not available' } });
+      }
+
+      let hasDirectOriginal = false;
+      if (!video.hlsMasterKey) {
+        const original = await prisma.videoAsset.findFirst({
+          where: { videoId: video.id, type: 'ORIGINAL' },
+          select: { id: true },
+        });
+        hasDirectOriginal = Boolean(original);
+        if (!hasDirectOriginal) {
+          return reply.code(404).send({ error: { code: 'NOT_AVAILABLE', message: 'Video stream not available' } });
+        }
       }
 
       let sessionIdentifier = 'free';
@@ -86,7 +98,9 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
 
       return {
         data: {
-          manifestUrl: `/api/v1/stream/${video.id}/master.m3u8?token=${encodeURIComponent(token)}`,
+          manifestUrl: video.hlsMasterKey
+            ? `/api/v1/stream/${video.id}/master.m3u8?token=${encodeURIComponent(token)}`
+            : `/api/v1/stream/${video.id}/direct?token=${encodeURIComponent(token)}`,
           expiresInSeconds: 300,
         },
       };
@@ -210,6 +224,61 @@ export async function registerStreamingRoutes(app: FastifyInstance, deps: Stream
     reply.header('Cache-Control', 'no-store');
     if (contentLength !== undefined) {
       reply.header('Content-Length', String(contentLength));
+    }
+    return reply.send(stream);
+  });
+
+  // Protected direct stream for creator-uploaded videos (supports HTTP Range for mobile/seeking)
+  app.get('/api/v1/stream/:videoId/direct', async (req, reply) => {
+    const { videoId } = req.params as { videoId: string };
+    const { token } = req.query as { token?: string };
+
+    if (!token) {
+      return reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Missing playback token' } });
+    }
+
+    const verified = verifyPlaybackToken(token, videoId, playbackSecret);
+    if (!verified) {
+      return reply.code(403).send({ error: { code: 'FORBIDDEN', message: 'Invalid or expired playback token' } });
+    }
+
+    const originalAsset = await prisma.videoAsset.findFirst({
+      where: { videoId, type: 'ORIGINAL' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!originalAsset) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Video file not found' } });
+    }
+
+    const storage = await runtimeConfig.getStorageProvider();
+    const exists = await storage.exists(originalAsset.storageKey);
+    if (!exists) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Video file missing in storage' } });
+    }
+
+    const rangeHeader = req.headers.range;
+    let byteRange: { start: number; end?: number } | undefined;
+    if (rangeHeader && rangeHeader.startsWith('bytes=')) {
+      const [startStr, endStr] = rangeHeader.replace('bytes=', '').split('-');
+      const start = Number(startStr);
+      const end = endStr ? Number(endStr) : undefined;
+      if (Number.isInteger(start) && start >= 0 && (end === undefined || (Number.isInteger(end) && end >= start))) {
+        byteRange = { start, end };
+      }
+    }
+
+    const { stream, contentLength, contentRange } = await storage.getObjectStream(originalAsset.storageKey, byteRange);
+    reply.header('Content-Type', originalAsset.mimeType || 'video/mp4');
+    reply.header('Accept-Ranges', 'bytes');
+    reply.header('Cache-Control', 'no-store');
+    reply.header('Content-Disposition', 'inline');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    if (contentLength !== undefined) {
+      reply.header('Content-Length', String(contentLength));
+    }
+    if (byteRange && contentRange) {
+      reply.code(206);
+      reply.header('Content-Range', contentRange);
     }
     return reply.send(stream);
   });

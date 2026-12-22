@@ -1,16 +1,23 @@
 import type { Readable } from 'node:stream';
 
+export interface StorageByteRange {
+  start: number;
+  end?: number;
+}
+
 export interface StorageObjectStream {
   stream: Readable;
   contentType?: string;
   contentLength?: number;
+  totalSize?: number;
+  contentRange?: string;
 }
 
 export interface StorageProvider {
   readonly driverName: 'local' | 's3';
   putObject(key: string, body: Buffer | Uint8Array | Readable, contentType: string, isPrivate?: boolean): Promise<void>;
   putFile(key: string, filePath: string, contentType: string, isPrivate?: boolean): Promise<void>;
-  getObjectStream(key: string): Promise<StorageObjectStream>;
+  getObjectStream(key: string, range?: StorageByteRange): Promise<StorageObjectStream>;
   getObjectBuffer(key: string): Promise<Buffer>;
   deleteObject(key: string): Promise<void>;
   deletePrefix(prefix: string): Promise<void>;

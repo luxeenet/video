@@ -10,7 +10,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { sanitizeStorageKey, type StorageObjectStream, type StorageProvider } from './types.js';
+import { sanitizeStorageKey, type StorageByteRange, type StorageObjectStream, type StorageProvider } from './types.js';
 
 export interface S3StorageConfig {
   endpoint?: string;
@@ -72,21 +72,31 @@ export class S3StorageProvider implements StorageProvider {
     await this.putObject(key, createReadStream(filePath), contentType, isPrivate);
   }
 
-  async getObjectStream(key: string): Promise<StorageObjectStream> {
+  async getObjectStream(key: string, range?: StorageByteRange): Promise<StorageObjectStream> {
     const clean = sanitizeStorageKey(key);
+    const rangeHeader =
+      range !== undefined
+        ? `bytes=${Math.max(0, range.start)}-${range.end !== undefined ? range.end : ''}`
+        : undefined;
     const res = await this.client.send(
       new GetObjectCommand({
         Bucket: this.bucket,
         Key: clean,
+        ...(rangeHeader ? { Range: rangeHeader } : {}),
       })
     );
     if (!res.Body) {
       throw new Error(`Empty S3 body for key: ${clean}`);
     }
+    const totalSize = res.ContentRange
+      ? Number(res.ContentRange.split('/').pop()) || res.ContentLength
+      : res.ContentLength;
     return {
       stream: res.Body as Readable,
       contentType: res.ContentType,
       contentLength: res.ContentLength,
+      totalSize,
+      contentRange: res.ContentRange,
     };
   }
 

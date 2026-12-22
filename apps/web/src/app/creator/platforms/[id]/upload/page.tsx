@@ -109,7 +109,7 @@ export default function CreatorPlatformUploadPage() {
         onStage: setStage,
       });
 
-      setStage('Queued for processing (auto-publishes when ready)...');
+      setStage('Publishing video directly...');
       await apiFetch(`/api/v1/creator/uploads/${initRes.data.uploadId}/complete`, { method: 'POST' });
 
       router.push(`/creator/platforms/${platformId}`);
@@ -123,7 +123,7 @@ export default function CreatorPlatformUploadPage() {
     <CreatorShell>
       <h1 className="text-xl font-bold text-white">Upload Video to Platform</h1>
       <p className="mt-1 text-xs text-zinc-400">
-        Your video will be processed and published automatically to your storefront.
+        Your video is published immediately after upload with no processing delay.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">

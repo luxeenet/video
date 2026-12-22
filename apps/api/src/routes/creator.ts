@@ -433,7 +433,13 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
 
     const body = updateVideoSchema.parse(req.body);
     if (body.status === 'PUBLISHED' && !existing.hlsMasterKey) {
-      return reply.code(400).send({ error: { code: 'VIDEO_NOT_PROCESSED', message: 'Video is still processing.' } });
+      const hasOriginal = await prisma.videoAsset.findFirst({
+        where: { videoId, type: 'ORIGINAL' },
+        select: { id: true },
+      });
+      if (!hasOriginal) {
+        return reply.code(400).send({ error: { code: 'VIDEO_NOT_UPLOADED', message: 'Upload a video file first.' } });
+      }
     }
 
     const nextAccessType = body.accessType ?? existing.accessType;
@@ -594,6 +600,7 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
 
     const storage = await runtimeConfig.getStorageProvider();
     const tempFile = path.join(tmpdir(), 'ppv-uploads', `${uploadId}.part`);
+    const now = new Date();
     try {
       const info = await stat(tempFile);
       await storage.putFile(session.storageKey, tempFile, session.mimeType, true);
@@ -610,7 +617,14 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
             isPrivate: true,
           },
         }),
-        prisma.video.update({ where: { id: session.videoId }, data: { status: 'PROCESSING', processingError: null } }),
+        prisma.video.update({
+          where: { id: session.videoId },
+          data: {
+            status: 'PUBLISHED',
+            publishedAt: session.video.publishedAt ?? now,
+            processingError: null,
+          },
+        }),
       ]);
     } catch {
       const exists = await storage.exists(session.storageKey);
@@ -629,12 +643,18 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
             isPrivate: true,
           },
         }),
-        prisma.video.update({ where: { id: session.videoId }, data: { status: 'PROCESSING', processingError: null } }),
+        prisma.video.update({
+          where: { id: session.videoId },
+          data: {
+            status: 'PUBLISHED',
+            publishedAt: session.video.publishedAt ?? now,
+            processingError: null,
+          },
+        }),
       ]);
     }
 
-    await queue.enqueueVideoProcessing({ videoId: session.videoId, originalStorageKey: session.storageKey });
-    return { ok: true, videoId: session.videoId, status: 'PROCESSING' };
+    return { ok: true, videoId: session.videoId, status: 'PUBLISHED' };
   });
 
   app.post('/api/v1/creator/platforms/:platformId/videos/:videoId/thumbnails', async (req, reply) => {
