@@ -48,9 +48,9 @@ export default async function HomePage({
         {showCreatorCta && (
           <section className="rounded-2xl border border-white/10 bg-gradient-to-r from-[#121620] via-[#151b28] to-[#121620] p-5 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h1 className="text-base sm:text-lg font-bold text-white">Launch Your Own Video Platform</h1>
+              <h1 className="text-base sm:text-lg font-bold text-white">Anza Kuuza Video na Content Zako</h1>
               <p className="mt-1 text-xs text-zinc-400">
-                Pick a template, upload videos, sell in TZS, and cash out directly—payments & streaming handled for you.
+                Fungua jukwaa lako kwa dakika chache—chagua muonekano, weka video zako, uza kwa TZS na toa pesa zako moja kwa moja.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -59,13 +59,13 @@ export default async function HomePage({
                 className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-500 transition-colors"
               >
                 <Rocket className="h-3.5 w-3.5" />
-                Create Platform
+                Fungua Jukwaa
               </Link>
               <Link
                 href="/creator/login"
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#181c24] px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-[#222733] transition-colors"
               >
-                Creator Studio <ArrowRight className="h-3.5 w-3.5" />
+                Ingia Studio <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </section>
