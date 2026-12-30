@@ -7,7 +7,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Worker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
-import webPush from 'web-push';
+import * as webPush from 'web-push';
 import { prisma } from '@ppv/database';
 import { LocalStorageProvider, S3StorageProvider, createStorageProviderFromEnv, type StorageProvider } from '@ppv/storage';
 import { extractStaticThumbnail, transcodeToHls } from '@ppv/video-processing';
