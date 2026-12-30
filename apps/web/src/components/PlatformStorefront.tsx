@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Play, Search, X, Lock, Sparkles, Radio, Crown, Film, ArrowUpRight } from 'lucide-react';
 import { formatDuration, formatTzs, type VideoSummaryDTO } from '@ppv/shared';
+import { PwaHeaderActions } from './PwaManager';
 import { VerticalFeedStorefront } from './VerticalFeedStorefront';
 
 export interface StorefrontProps {
@@ -246,12 +247,15 @@ export function PlatformStorefront({
             </div>
           </form>
 
-          <Link
-            href="/access"
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${v.accessBtn}`}
-          >
-            My Access
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <PwaHeaderActions platformId={platform.id} />
+            <Link
+              href="/access"
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${v.accessBtn}`}
+            >
+              My Access
+            </Link>
+          </div>
         </div>
 
         {/* Category Tabs */}

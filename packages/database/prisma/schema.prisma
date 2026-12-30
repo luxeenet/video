@@ -420,3 +420,16 @@ model WithdrawalRequest {
   @@index([status, createdAt])
 }
 
+model PushSubscription {
+  id         String   @id @default(cuid())
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  platformId String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([platformId])
+}
+

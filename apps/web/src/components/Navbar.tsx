@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, X, Play, KeyRound } from 'lucide-react';
+import { PwaHeaderActions } from '@/components/PwaManager';
 import { BRAND_NAME } from '@/lib/api';
 
 export function Navbar({
@@ -63,14 +64,17 @@ export function Navbar({
           </div>
         </form>
 
-        <Link
-          href="/access"
-          title="Recover Purchased Access"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222733] transition-colors"
-        >
-          <KeyRound className="h-3.5 w-3.5 text-blue-400" />
-          <span className="hidden sm:inline">My Access</span>
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <PwaHeaderActions />
+          <Link
+            href="/access"
+            title="Recover Purchased Access"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-[#181c24] px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-[#222733] transition-colors"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-blue-400" />
+            <span className="hidden sm:inline">My Access</span>
+          </Link>
+        </div>
       </div>
     </header>
   );

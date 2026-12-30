@@ -3,6 +3,7 @@ import type { PrismaClient } from '@ppv/database';
 import { paginationQuerySchema } from '@ppv/shared';
 import { z } from 'zod';
 import { mapVideoToSummaryDTO } from '../lib/mappers.js';
+import { getOrCreateVapidKeys } from '../lib/push.js';
 import { sha256Hex } from '../lib/security.js';
 import { getAnonymousSessionIdIfPresent, getOrCreateAnonymousSession } from '../lib/session.js';
 import type { VideoJobQueue } from '../lib/queue.js';
@@ -421,6 +422,50 @@ export async function registerPublicRoutes(app: FastifyInstance, deps: PublicRou
         pagination: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
       },
     };
+  });
+
+  // --- Web Push Subscriptions (PWA Notifications) ---
+  app.get('/api/v1/push/vapid-public-key', async () => {
+    const { publicKey } = await getOrCreateVapidKeys(prisma);
+    return { data: { publicKey } };
+  });
+
+  app.post('/api/v1/push/subscribe', async (req, reply) => {
+    const schema = z.object({
+      endpoint: z.string().url().max(2000),
+      keys: z.object({
+        p256dh: z.string().min(1).max(500),
+        auth: z.string().min(1).max(500),
+      }),
+      platformId: z.string().min(1).optional().nullable(),
+    });
+    const body = schema.parse(req.body);
+    const ua = req.headers['user-agent']?.slice(0, 300) ?? null;
+
+    await prisma.pushSubscription.upsert({
+      where: { endpoint: body.endpoint },
+      create: {
+        endpoint: body.endpoint,
+        p256dh: body.keys.p256dh,
+        auth: body.keys.auth,
+        platformId: body.platformId ?? null,
+        userAgent: ua,
+      },
+      update: {
+        p256dh: body.keys.p256dh,
+        auth: body.keys.auth,
+        platformId: body.platformId ?? null,
+        userAgent: ua,
+      },
+    });
+
+    return reply.code(201).send({ ok: true });
+  });
+
+  app.post('/api/v1/push/unsubscribe', async (req) => {
+    const { endpoint } = z.object({ endpoint: z.string().url().max(2000) }).parse(req.body);
+    await prisma.pushSubscription.deleteMany({ where: { endpoint } });
+    return { ok: true };
   });
 }
 

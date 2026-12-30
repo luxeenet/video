@@ -7,6 +7,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Worker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
+import webPush from 'web-push';
 import { prisma } from '@ppv/database';
 import { LocalStorageProvider, S3StorageProvider, createStorageProviderFromEnv, type StorageProvider } from '@ppv/storage';
 import { extractStaticThumbnail, transcodeToHls } from '@ppv/video-processing';
@@ -192,6 +193,68 @@ export async function processVideoJob(job: Job<VideoProcessJobData>): Promise<vo
         },
       });
     });
+
+    // Dispatch Web Push notifications for auto-published video
+    try {
+      const publishedVideo = await prisma.video.findUnique({
+        where: { id: videoId },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          platformId: true,
+          staticThumbnailKey: true,
+          platform: { select: { name: true } },
+        },
+      });
+      if (publishedVideo) {
+        const settingRows = await prisma.platformSetting.findMany({
+          where: { key: { in: ['vapidPublicKey', 'vapidPrivateKey'] } },
+        });
+        const sMap = new Map(settingRows.map((r) => [r.key, r.value]));
+        const pub = process.env.VAPID_PUBLIC_KEY?.trim() || sMap.get('vapidPublicKey');
+        const priv = process.env.VAPID_PRIVATE_KEY?.trim() || sMap.get('vapidPrivateKey');
+        if (pub && priv) {
+          const email = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@zambizaleo.online';
+          webPush.setVapidDetails(email.startsWith('mailto:') ? email : `mailto:${email}`, pub, priv);
+          const subs = await prisma.pushSubscription.findMany({
+            where: publishedVideo.platformId ? { platformId: publishedVideo.platformId } : { platformId: null },
+            select: { id: true, endpoint: true, p256dh: true, auth: true },
+          });
+          if (subs.length > 0) {
+            const senderName = publishedVideo.platform?.name || process.env.NEXT_PUBLIC_BRAND_NAME || 'Zambizaleo';
+            const payload = JSON.stringify({
+              title: `Video Mpya • ${senderName}`,
+              body: publishedVideo.title,
+              url: `/${publishedVideo.slug}`,
+              icon: publishedVideo.staticThumbnailKey
+                ? storage.getPublicUrl(publishedVideo.staticThumbnailKey)
+                : '/icons/icon-192.png',
+              badge: '/icons/icon-192.png',
+            });
+            const expiredIds: string[] = [];
+            await Promise.all(
+              subs.map(async (sub) => {
+                try {
+                  await webPush.sendNotification(
+                    { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+                    payload
+                  );
+                } catch (err) {
+                  const statusCode = (err as { statusCode?: number }).statusCode;
+                  if (statusCode === 404 || statusCode === 410) expiredIds.push(sub.id);
+                }
+              })
+            );
+            if (expiredIds.length > 0) {
+              await prisma.pushSubscription.deleteMany({ where: { id: { in: expiredIds } } });
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-blocking push error
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown processing error';
     await prisma.video.update({

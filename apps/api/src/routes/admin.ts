@@ -25,6 +25,7 @@ import {
   normalizeVideoMimeType,
   writeUploadChunk,
 } from '../lib/mediaValidation.js';
+import { sendNewVideoPushNotifications } from '../lib/push.js';
 import type { VideoJobQueue } from '../lib/queue.js';
 import { SECRET_SETTING_KEYS, type RuntimeConfigService } from '../lib/runtimeConfig.js';
 import { generateRandomToken, hashPassword, sha256Hex, verifyPassword } from '../lib/security.js';
@@ -383,6 +384,15 @@ export async function registerAdminRoutes(app: FastifyInstance, deps: AdminRoute
     }
 
     const storage = await runtimeConfig.getStorageProvider();
+    if (body.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
+      void sendNewVideoPushNotifications(prisma, {
+        id: updated.id,
+        title: updated.title,
+        slug: updated.slug,
+        platformId: updated.platformId,
+        staticThumbnailUrl: updated.staticThumbnailKey ? storage.getPublicUrl(updated.staticThumbnailKey) : null,
+      });
+    }
     await logAudit(admin.id, 'VIDEO_UPDATE', 'Video', id, { changes: Object.keys(body) }, req.ip);
 
     return { data: mapVideoToSummaryDTO(updated, storage) };

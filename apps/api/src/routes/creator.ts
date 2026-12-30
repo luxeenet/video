@@ -26,6 +26,7 @@ import {
   normalizeVideoMimeType,
   writeUploadChunk,
 } from '../lib/mediaValidation.js';
+import { sendNewVideoPushNotifications } from '../lib/push.js';
 import type { VideoJobQueue } from '../lib/queue.js';
 import type { RuntimeConfigService } from '../lib/runtimeConfig.js';
 import { generateRandomToken, hashPassword, sha256Hex, verifyPassword } from '../lib/security.js';
@@ -465,6 +466,16 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
     });
 
     const storage = await runtimeConfig.getStorageProvider();
+    if (body.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
+      void sendNewVideoPushNotifications(prisma, {
+        id: updated.id,
+        title: updated.title,
+        slug: updated.slug,
+        platformId: platform.id,
+        platformName: platform.name,
+        staticThumbnailUrl: updated.staticThumbnailKey ? storage.getPublicUrl(updated.staticThumbnailKey) : null,
+      });
+    }
     return { data: mapVideoToSummaryDTO(updated, storage) };
   });
 
@@ -653,6 +664,17 @@ export async function registerCreatorRoutes(app: FastifyInstance, deps: CreatorR
         }),
       ]);
     }
+
+    void sendNewVideoPushNotifications(prisma, {
+      id: session.video.id,
+      title: session.video.title,
+      slug: session.video.slug,
+      platformId: session.video.platformId,
+      platformName: session.video.platform?.name,
+      staticThumbnailUrl: session.video.staticThumbnailKey
+        ? storage.getPublicUrl(session.video.staticThumbnailKey)
+        : null,
+    });
 
     return { ok: true, videoId: session.videoId, status: 'PUBLISHED' };
   });

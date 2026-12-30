@@ -18,13 +18,14 @@
     "@ppv/video-processing": "workspace:*",
     "bullmq": "^5.41.0",
     "dotenv": "^16.4.7",
-    "ioredis": "^5.5.0"
+    "ioredis": "^5.5.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
+    "@types/web-push": "^3.6.4",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
   }
 }
-
